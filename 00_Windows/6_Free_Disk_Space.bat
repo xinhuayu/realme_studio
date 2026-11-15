@@ -21,7 +21,7 @@ if not defined REALME_ENV (
   echo  Run 1_Install.bat first.
   pause & exit /b 1
 )
-set "R=%REALME_ENV%\Scripts\realme.exe"
+set "R=%REALME_ENV%\python.exe"
 REM  From here on, paths are read as !VAR! inside ( ) blocks. cmd expands
 REM  %VAR% when it reads the whole block, so a folder like "Documents (work)"
 REM  ends the block in the middle of the path. Delayed expansion happens
@@ -67,7 +67,7 @@ if not exist "!OLD!" (
 )
 
 echo.
-"!R!" engine retire "!OLD!"
+"!R!" -m realme engine retire "!OLD!"
 if errorlevel 1 (
   echo.
   echo  Nothing was changed.
@@ -82,6 +82,6 @@ if /i not "!OK!"=="YES" (
   pause & exit /b 0
 )
 echo.
-"!R!" engine retire "!OLD!" --delete
+"!R!" -m realme engine retire "!OLD!" --delete
 echo.
 pause

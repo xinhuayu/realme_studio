@@ -31,7 +31,7 @@ if not defined REALME_ENV (
   echo  Run 1_Install.bat first.
   pause & exit /b 1
 )
-set "R=%REALME_ENV%\Scripts\realme.exe"
+set "R=%REALME_ENV%\python.exe"
 REM  From here on, paths are read as !VAR! inside ( ) blocks. cmd expands
 REM  %VAR% when it reads the whole block, so a folder like "Documents (work)"
 REM  ends the block in the middle of the path. Delayed expansion happens
@@ -40,7 +40,7 @@ REM  folder name is not eaten.
 setlocal EnableDelayedExpansion
 
 echo.
-"!R!" engine status
+"!R!" -m realme engine status
 echo.
 echo  The free local voice clone: your cloned voice made on this computer,
 echo  nothing sent out, nothing to pay. It takes about 6 GB of disk and
@@ -97,15 +97,15 @@ if not "!SRC!"=="" if not exist "!SRC!" (
 )
 
 if "!SRC!"=="" (
-  "!R!" engine install
+  "!R!" -m realme engine install
 ) else (
   echo.
   echo  Copying from: !SRC!
-  "!R!" engine install --from "!SRC!"
+  "!R!" -m realme engine install --from "!SRC!"
 )
 set "RC=!ERRORLEVEL!"
 echo.
-"!R!" engine status
+"!R!" -m realme engine status
 echo.
 if not "!RC!"=="0" (
   echo  ============================================================
@@ -127,7 +127,7 @@ if "!RC!"=="0" (
   REM  RealMe's own local voice, built for this processor from the model
   REM  files just made. The engine built above stays only as their maker.
   echo  Building the local voice engine for this processor ^(realme-rev-qwen3-tts^)...
-  "!R!" engine rev
+  "!R!" -m realme engine rev
   if not "!ERRORLEVEL!"=="0" (
     echo  It did not build; see above. 00_Windows\_Rebuild_Voice_Engine.bat tries again.
   ) else (

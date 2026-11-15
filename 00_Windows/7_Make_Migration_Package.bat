@@ -28,7 +28,7 @@ if not defined REALME_ENV (
   pause & exit /b 1
 )
 set "PY=%REALME_ENV%\python.exe"
-set "R=%REALME_ENV%\Scripts\realme.exe"
+set "R=%REALME_ENV%\python.exe"
 REM  Delayed expansion is turned on only here, after every %~dp0 above, so
 REM  a `!` in the folder name is not eaten. From here on paths are read as
 REM  !VAR!: inside a ( ) block cmd expands %VAR% when it reads the whole
@@ -49,7 +49,7 @@ if not "!RC!"=="0" (
 echo.
 echo  What would be packaged:
 echo.
-"!R!" migrate --dry-run
+"!R!" -m realme migrate --dry-run
 set "RC=!ERRORLEVEL!"
 if not "!RC!"=="0" (
   echo.
@@ -73,10 +73,10 @@ set /p DEST="  Where to write it (a folder; Enter for one folder above this one)
 if defined DEST set "DEST=!DEST:"=!"
 if defined DEST if "!DEST:~-1!"=="\" set "DEST=!DEST!."
 if defined DEST goto :write_to_dest
-"!R!" migrate
+"!R!" -m realme migrate
 goto :written
 :write_to_dest
-"!R!" migrate --out "!DEST!"
+"!R!" -m realme migrate --out "!DEST!"
 :written
 set "RC=!ERRORLEVEL!"
 echo.

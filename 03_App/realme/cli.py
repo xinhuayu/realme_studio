@@ -2032,9 +2032,10 @@ def _main(argv=None):
         # Check for an illegal-instruction crash on another CPU:
         # build_info.json records what the binary was compiled for, so this
         # can say whether THIS package will run elsewhere.
+        # Read from the build record, not by running the engine: see
+        # migrate.engine_record.
         try:
-            from realme.engines.cpp import status as _cpp_status
-            built = _cpp_status().get("built_cpu", "unknown")
+            built = M.engine_record()["built_cpu"]
         except Exception:
             built = "unknown"
         print("")
@@ -2044,12 +2045,9 @@ def _main(argv=None):
             print(f"  C++ engine CPU target: {built} - this binary will run on "
                   f"another x86 machine.")
         else:
-            print(f"  ! C++ engine CPU target: {built}. It was compiled for THIS "
-                  f"processor and may\n    die with an illegal instruction on an "
-                  f"older machine. Build for a portable\n    target first, then "
-                  f"package again:\n"
-                  f"      realme engine cpp --cpp-action build --force "
-                  f"--target-cpu avx2")
+            print(f"  C++ engine CPU target: {built}, this processor. The new "
+                  f"computer builds its own\n  with _Rebuild_Voice_Engine.bat "
+                  f"(see README_MIGRATION.md inside the package).")
         _result(report={"rows": pl["rows"], "files": pl["files"],
                         "total_bytes": pl["total_bytes"],
                         "includes_voice": bool(a.voice),

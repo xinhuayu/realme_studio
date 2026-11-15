@@ -8,5 +8,5 @@ if not defined REALME_ENV (
 )
 echo Starting RealMe Studio...
 start "" http://127.0.0.1:8000
-"%REALME_ENV%\Scripts\realme.exe" studio
+"%REALME_ENV%\python.exe" -m realme studio
 pause

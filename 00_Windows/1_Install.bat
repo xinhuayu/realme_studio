@@ -135,13 +135,13 @@ if not defined REALME_ENV (
   echo         set REALME_ENV=C:\path\to\anaconda3\envs\realme
   pause & exit /b 1
 )
-"%REALME_ENV%\Scripts\realme.exe" setup
+"%REALME_ENV%\python.exe" -m realme setup
 
 REM  Voice cloning is optional. A new installation is asked once: Gemini, the
 REM  free local clone (in the package, or 3_Get_Voice_Engine.bat), or the
 REM  draft voices only.
 REM  An existing installation keeps what it has and is not asked again.
-"%REALME_ENV%\Scripts\realme.exe" voice choose --if-new
+"%REALME_ENV%\python.exe" -m realme voice choose --if-new
 
 echo.
 echo  Done - and conda is not needed again.

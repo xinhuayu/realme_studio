@@ -99,7 +99,7 @@ echo.
 REM  The freshly extracted _env.bat, from the project folder, not from %TEMP%.
 call "%CD%\00_Windows\_env.bat"
 if not defined REALME_ENV goto :noenv
-"%REALME_ENV%\Scripts\realme.exe" setup
+"%REALME_ENV%\python.exe" -m realme setup
 pause
 exit /b 0
 

@@ -178,6 +178,29 @@ def collect(root: Path, data: Path, include_key: bool = False,
     return groups
 
 
+def engine_record(home: Path | None = None) -> dict:
+    """What the packaged engine was built for, read from its files only.
+
+    `engines.cpp.status` runs the binary and loads the library to say whether
+    they work HERE; a package needs neither, and on a computer whose policy
+    refuses unsigned DLLs that check stops on a modal dialog. The recipient's
+    computer builds its own engine anyway (README: _Rebuild_Voice_Engine.bat).
+    """
+    import json
+    from realme.engines.cpp import cpp_home
+    home = Path(home or cpp_home())
+    try:
+        info = json.loads((home / "build_info.json").read_text(encoding="utf-8"))
+        built = info.get("cpu", "native (assumed)")
+    except (OSError, ValueError):
+        built = "unknown"
+    weights = any((d / "qwen3-tts-tokenizer-f16.gguf").is_file()
+                  and any((d / f"qwen3-tts-0.6b-{q}.gguf").is_file()
+                          for q in ("q8_0", "f16"))
+                  for d in (home / "models", home / "models_q8"))
+    return {"built_cpu": built, "weights_ready": weights}
+
+
 def plan(groups: dict) -> dict:
     rows, total, count = [], 0, 0
     for name, items in groups.items():
@@ -217,17 +240,20 @@ reopen any Command Prompt afterwards so it picks up the new PATH.
 installs the package. It finds ffmpeg and the voices already sitting in
 `tools\\` and skips downloading them, so this is minutes rather than an evening.
 
-It ends by running `realme setup`, which prints what this machine needs:
+It ends by running `realme setup`, which prints what this machine needs.
+Read it: the processor and graphics it names are measured on this machine,
+not assumed.
 
-    CPU        : Intel(R) Core(TM) i7 (your processor's name)  [AMD64]
-    engine     : runs here (built for CPU target 'avx2')
-    GPU        : Intel(R) Arc(TM) Graphics (or your graphics)
-      -> a VULKAN build is worth it here: --cpp-action build --force --gpu vulkan
+**4. Build the local voice for this processor.** Double-click
+`RealMe\\00_Windows\\_Rebuild_Voice_Engine.bat` (5-10 minutes; it needs Visual
+Studio Build Tools, *Desktop development with C++*). It compiles
+`realme-rev-qwen3-tts` for this computer, using what this processor offers:
+AVX2, AVX-VNNI on Intel 12th generation and Core Ultra, and fast and slow
+cores shared out on hybrid processors. Until it is built, the local voice
+runs on the older build that travelled in `tools\\qwen3cpp\\build`, which
+works but leaves those speed-ups off.
 
-Read those three lines. They are measured on this machine, not assumed: the
-binary is actually executed and the GPU actually queried.
-
-**4. Restore your voice.**
+**5. Restore your voice.**
 
     realme migrate --restore
 
@@ -236,13 +262,13 @@ give it the path if it cannot. Your reference recording, its transcript and your
 profile land in `%USERPROFILE%\\RealMeStudio`, and the profile's stored path is
 rewritten to this machine. You do not record again.
 
-**5. Put the API key back**, if you want script writing here. It is left out of
+**6. Put the API key back**, if you want script writing here. It is left out of
 the package unless it was made with `--include-key` -- a key in a zip travels
 further than you intend.
 
     realme key GEMINI_API_KEY <your key>
 
-**6. Confirm.**
+**7. Confirm.**
 
     realme setup
     realme voice show
@@ -250,38 +276,39 @@ further than you intend.
 `setup` should show everything present, and `voice show` should point at
 `...\\RealMeStudio\\profile\\baked_assets\\voice_reference.wav`.
 
-
 ## Prove it works before you trust it
 
-    realme bench --engines piper,qwen3cpp --lines 3 --mode sentence --yes
+    realme bench --engines piper,realme-rev-qwen3-tts --lines 3 --mode sentence --yes
 
-Three utterances on each engine: piper in seconds, qwen3cpp in a few minutes.
-Listen to the joined file it names. If that sounds like you, everything that
-matters survived the move.
+Three utterances on each voice: piper in seconds, the local voice in under a
+minute. Listen to the joined file it names. If that sounds like you,
+everything that matters survived the move. Then, once, Twin Setup ->
+**Measure this computer** sets how many sentences it records at a time.
 
+## If the local voice fails to start
 
-## If qwen3cpp crashes immediately
-
-`realme setup` will say so plainly:
-
-    engine     : built for 'avx2', and it CRASHES on this processor
-      -> realme engine cpp --cpp-action build --force --target-cpu baseline
-
-That is not a corrupt download. ggml compiles for a chosen instruction set, and
-this processor does not have it. Rebuilding needs a C++ compiler -- Visual
-Studio Build Tools (*Desktop development with C++*); `--cpp-action status` says
-whether it was found.
-
+Run `_Rebuild_Voice_Engine.bat` again and read its last lines. A build made on
+another processor can stop with an illegal-instruction error, which looks like
+a corrupt download and is not: the engine is compiled for the processor that
+builds it, so building it here is the fix. A build that fails leaves the
+previous one in use.
 
 ## When a GPU arrives
 
-    realme engine cpp --cpp-action build --force --gpu cuda      (NVIDIA)
-    realme engine cpp --cpp-action build --force --gpu vulkan    (any vendor)
+The voice's transformers stay on the processor; its vocoder, about 40% of the
+time, can run on a graphics processor. Install the Vulkan SDK, then build
+with it from `00_Windows\\5_Command_Prompt.bat`:
 
-`realme setup` says which is worth it here, and integrated graphics that share
-system memory are named as such rather than recommended. A graphics card has
-not been measured with RealMe; its CPU speed-ups switch themselves off on one.
+    set REALME_BUILD_VULKAN=1
+    00_Windows\\_Rebuild_Voice_Engine.bat
 
+and switch it on for a test with this line in
+`%USERPROFILE%\\RealMeStudio\\.env`:
+
+    QWEN3_TTS_VOCODER_BACKEND=gpu
+
+This is an experimental option: it changes the sound slightly, so listen
+before keeping it, and take the line out again to go back.
 """
 
 
@@ -759,18 +786,20 @@ def preflight(root: Path, data: Path, groups: dict,
     try:
         if not carries_qwen:
             raise _NotCarried
-        from realme.engines.cpp import status as cpp_status
-        st = cpp_status()
-        built = st.get("built_cpu", "unknown")
-        state = st["binary_state"]
-        out.append((state == "ok",
-                    f"engine binary runs here" if state == "ok"
-                    else f"engine binary is '{state}' -- fix before packaging"))
-        out.append((built in ("avx2", "baseline"),
+        # Read what was built, never run it: packaging only copies the files,
+        # and loading the library here can stop on a policy dialog (Device
+        # Guard refusing an unsigned, locally built DLL) on a computer where
+        # the package itself is perfectly fine to make.
+        st = engine_record()
+        built = st["built_cpu"]
+        # Not a failure either way: the new computer builds its own engine
+        # (_Rebuild_Voice_Engine.bat), and the one carried is only the
+        # stopgap until it does.
+        out.append((True,
                     f"engine CPU target '{built}' travels to another machine"
                     if built in ("avx2", "baseline")
-                    else f"engine CPU target is '{built}' -- build --force "
-                         f"--target-cpu avx2 so it runs elsewhere"))
+                    else f"engine built for this processor ('{built}'); the new "
+                         f"computer builds its own with _Rebuild_Voice_Engine.bat"))
         out.append((st["weights_ready"],
                     "model weights present" if st["weights_ready"]
                     else "model weights missing -- --cpp-action convert"))
