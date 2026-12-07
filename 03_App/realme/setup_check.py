@@ -411,6 +411,7 @@ RETIRED_CODE = {
         "03_App/check_cpu_bundle_assets.py",
         "03_App/check_cpu_bundle_quality.py",
         "03_App/check_cpu_matrix.py",
+        "03_App/check_cpu_compute.py",
         "03_App/t_cpu_matrix.py",
         "03_App/check_cpu_compute_quality.py",
         "03_App/check_cpu_runtime.py",
