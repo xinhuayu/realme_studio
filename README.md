@@ -133,34 +133,18 @@ and how it was checked, is in
   keeping the working engine aside and restoring it if the build fails.
   Packages carry `models_q8\` (the local voice reads it as it is) unless
   made with `--no-qwen`; then a build makes it.
-- Defaults of the previous engine (`qwen3cpp`). The local voice's are fixed
-  in `engines/rev.py`: one thread per physical core up to 16, and 16
-  sentences a pass with 32 GB of memory or more, else 8
-  (`REALME_RECORD_BATCH` overrides). The previous engine's: the 8-bit model once made (`REALME_QWEN3CPP_QUANT=f16` for the
-  16-bit one), one thread per core up to 6 (`REALME_ENGINE_THREADS`), the
-  fast snake and the 32-bit vocoder with RealMe's own convolution kernel
-  (`QWEN3_TTS_FAST_SNAKE`; `QWEN3_TTS_VOCODER_F32=3` on an engine built with
-  it -- AVX2 on x86, chosen at run time, NEON on 64-bit ARM -- else `2`, else
-  `1` with `QWEN3_TTS_VOCODER_F32_MAX_FRAMES` by memory), RealMe's 8-bit
-  multiply for a pass (AVX2/NEON, checked against GGML's at first use;
-  `QWEN3_TTS_Q8_BATCH=0` off), one pool of engine threads kept between steps
-  (`QWEN3_TTS_POOL=0` off), 8 sentences per pass (`REALME_RECORD_BATCH`,
-  1 = off), each finished
-  sentence handing its place to the next (`REALME_RECORD_STREAM=0` for fixed
-  passes, made of sentences of similar length: `REALME_RECORD_LOOKAHEAD`,
-  1 = in order). A computer with cores
-  to spare records with more than one engine at once: one per 6 cores, at
-  most 4, as free memory allows (`REALME_RECORD_WORKERS`). Slide videos are
-  made on the threads the engine leaves free (`REALME_EARLY_VIDEOS`).
-  `realme setup` says what this computer will use.
+- The local voice uses the 8-bit model and defaults to one thread per
+  physical core, up to 16. Its default pass size is 16 sentences on a
+  32 GB machine and 8 on machines with less memory. Twin Setup shows the
+  pass size in use. RealMe encodes slides during narration when CPU
+  threads are available. See [DESIGN.md](DESIGN.md) for engine settings
+  and the details of the previous `qwen3cpp` engine.
 - Measuring on the real voice: `_Tune_Voice_Engine.bat`
   (`03_App\run_cpu_combinations.py`) times every combination of the local
   voice's switches and pass sizes, checks they give the same audio, and says
   the fastest; `03_App\run_codebook_listening.py` renders the predictor-step
   and 8-bit-vocoder variants side by side to listen to. `realme bench-batch`
-  measures the best pass size for the local voice. For the previous engine,
-  `realme engine-timing --compare` and `realme bench-parallel` remain on the command line (their launchers were
-  retired in November 2026). None changes the working engine.
+  measures the best pass size for the local voice.
 
 ### The voice server
 

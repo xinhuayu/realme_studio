@@ -19,8 +19,9 @@ The draft voices are there either way: use them to hear a script before you
 record it in your own voice, and as the second speaker in a podcast. You can
 change your choice any time in Twin Setup → *Voice for lectures*.
 
-The text of your slides goes to Google once, to draft the narration, and you
-read and edit that draft before anything is spoken.
+When you ask RealMe to draft narration, the selected script writer receives
+your slides. Read and edit the draft before recording. With **New with my
+notes**, you can supply your own script and render with a local voice offline.
 
 ---
 
@@ -30,12 +31,13 @@ read and edit that draft before anything is spoken.
 |---|---|
 | **Windows 10 or 11** | the launchers are `.bat` files |
 | **Miniconda or Anaconda** | RealMe installs into a conda environment — https://www.anaconda.com/download/success |
-| **A Gemini API key** | from https://aistudio.google.com. It drafts the narration from your slides, and speaks it if you choose the Gemini clone — then the project must be linked to a billing account |
+| **An API key for cloud features** | Gemini drafting or speech uses a key from https://aistudio.google.com. Gemini voice cloning requires a project linked to a billing account. Claude and OpenAI drafting use their own keys. |
 | **Your slides as a PDF** | PowerPoint: *File → Save As → PDF*. A `.pptx` works only if LibreOffice is installed; otherwise RealMe asks for the PDF |
 | **A quiet room and a decent microphone** | for a cloned voice: thirty to sixty seconds of your speech, plus one consent sentence |
 | **About 2 GB of free disk** | RealMe, the draft voices and your renders; about 6 GB with the free local clone |
 
-You do not need a graphics card, a compiler, or any audio software.
+A packaged installation runs without a graphics card or separate audio software.
+Building the local voice engine from source requires Visual Studio Build Tools.
 
 ---
 
@@ -46,7 +48,7 @@ Open the `00_Windows` folder inside the RealMe folder and double-click:
 | | | |
 |---|---|---|
 | **1_Install.bat** | creates the Python environment and installs RealMe, ffmpeg and the three draft voices. A few minutes, with a network connection. Running it again keeps a working environment and only refreshes it | once |
-| **2_Set_Key.bat** | stores your Gemini key (and a Claude or OpenAI key, if you want one) | once |
+| **2_Set_Key.bat** | stores API keys for cloud drafting or Gemini speech | once, if using a cloud feature |
 | **4_Start_Studio.bat** | opens the Studio in your browser | every time |
 
 `1_Install.bat` ends by running `realme setup`, which lists anything missing
@@ -58,10 +60,10 @@ no clone, the draft voices. Running it again later does not ask again.
 package did not carry it. It needs Visual Studio Build Tools; a RealMe package
 built with the local clone (the usual kind) carries it ready to run.
 
-**Set the key before you open the Studio.** Without one the Studio opens, but
-the header says *no gemini key* and drafting fails; set it and reload the page.
-The key is stored in your data folder, `%USERPROFILE%\RealMeStudio\.env`, not
-in the RealMe folder, so an update never touches it.
+**Set an API key before using its cloud feature.** Studio can import your
+own narration and render it with a local voice without an API key. For
+cloud drafting or Gemini speech, run the key launcher and reopen Studio.
+Keys are stored in your data folder, `%USERPROFILE%\RealMeStudio\.env`.
 
 **Updates** arrive as `RealMe_Update.zip`. Put it in the RealMe folder and
 double-click `0_Update.bat`.
@@ -519,8 +521,7 @@ the working engine back.
   apart in listening. In a pass, RealMe multiplies each 8-bit weight row
   against every sentence at once, with exactly GGML's arithmetic (AVX2 on
   x86, NEON on 64-bit ARM), and checks itself against GGML's own result when
-  the engine starts. Lectures use the 8-bit model once a build has made it;
-  until then, the 16-bit one.
+  the engine starts. The local voice requires the 8-bit model files.
 - **A faster vocoder** (the part that turns the model's codes into sound):
   its convolutions in 32 bits, by RealMe's own kernel -- AVX2 on x86
   processors, chosen when the engine starts, NEON on 64-bit ARM, and the
