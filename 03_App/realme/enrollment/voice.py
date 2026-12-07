@@ -128,11 +128,6 @@ class Treatment:
                 raise ValueError(f"{name} must be between {lo:g} and {hi:g}")
         return self
 
-    def is_neutral(self) -> bool:
-        return (self.pace == 1.0 and self.pitch_semitones == 0.0
-                and self.warmth == 0.0 and self.clarity == CLARITY_NEUTRAL
-                and self.smoothing == 0.0 and self.brightness == 0.0
-                and self.vigor == 0.0 and self.vividness == 0.0)
 
     def filters(self, sample_rate: int = 24000) -> list[str]:
         """

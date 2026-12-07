@@ -44,7 +44,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--home', required=True)
     p.add_argument('--library-dir')
-    p.add_argument('--model-dir',type=Path,help='Optional model directory or direct .rmcpu bundle filename')
+    p.add_argument('--model-dir',type=Path,help='Optional model directory')
     p.add_argument('--embedding', required=True)
     p.add_argument('--out', required=True)
     p.add_argument('--threads', type=int, default=4)
@@ -103,15 +103,6 @@ def main():
         print(f'Plan saved: {out / "config.json"}'); return
     config['binary_hashes'] = {f.name: file_sha(f) for f in sorted(binary.glob('*.dll'))}
     config['model_hashes'] = {f.name: file_sha(f) for f in sorted((home/'models_q8').glob('*.gguf'))}
-    if model_dir.suffix=='.rmcpu' or (os.environ.get('QWEN3_TTS_CPU_BUNDLE')=='1' and os.environ.get('QWEN3_TTS_BACKEND')=='cpu'):
-        from inspect_cpu_bundle import inspect
-        bundle=model_dir if model_dir.suffix=='.rmcpu' else Path(os.environ['QWEN3_TTS_CPU_BUNDLE_FILE']).resolve()
-        try:
-            config['cpu_bundle']=inspect(bundle)
-            config['cpu_bundle_sha256']=file_sha(bundle)
-            config['model_hashes']={s['name']:s['sha256'] for s in config['cpu_bundle']['sections'] if s['kind']==1}
-        except (ValueError,OSError) as exc:
-            config['cpu_bundle_error']=str(exc) # Native loader will attempt the original-file fallback.
     raw = Path(a.embedding).read_bytes(); assert len(raw) == 4096
     config['embedding_sha256'] = hashlib.sha256(raw).hexdigest()
     (out/'config.json').write_text(json.dumps(config, indent=2))

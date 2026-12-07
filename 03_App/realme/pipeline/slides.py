@@ -65,7 +65,6 @@ def require_deck(src) -> Path:
 
 PDF_SUFFIX = ".pdf"
 OFFICE_SUFFIXES = {".pptx", ".ppt", ".odp"}
-DECK_SUFFIXES = {PDF_SUFFIX} | OFFICE_SUFFIXES
 
 #: Said whenever a slide file cannot be opened here. PDF is the format RealMe
 #: expects; a PowerPoint file is a convenience that needs a converter.
@@ -271,10 +270,6 @@ def extract_content(src: Path, pdf: Path) -> list[SlideContent]:
                          speaker_notes=notes[i] if i < len(notes) else "")
             for i in range(n)]
 
-
-def extract_notes(pdf: Path) -> list[str]:
-    """Backwards-compatible shim: per-page visible text."""
-    return extract_pdf_text(pdf)
 
 
 def slide_pages(outdir) -> list[Path]:

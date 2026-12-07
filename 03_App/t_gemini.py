@@ -1331,8 +1331,9 @@ def main() -> int:
 
     # The unit: PRICE is dollars per million CHARACTERS; read as dollars per
     # hour it would quote a lecture at about one cent.
-    from realme.app.server import PRICE
+    from realme.app.server import PRICE, tts_price
     from realme.pipeline.lecture import estimate_cost
+    from realme.adapters import tts_gemini as _TG2
 
     class _Seg:
         def __init__(self, t): self.spoken_text = t
@@ -1340,12 +1341,31 @@ def main() -> int:
     class _Man:
         segments = [_Seg("x" * 45_000)]          # about a 50-minute lecture
 
-    quoted = estimate_cost(_Man(), PRICE["gemini-tts"])["estimated_usd"]
+    quoted = estimate_cost(_Man(), tts_price("gemini-tts"))["estimated_usd"]
     check(0.6 < quoted < 1.2,
           "a 50-minute lecture is quoted near a dollar, not near a cent",
           f"${quoted}")
-    check(PRICE["gemini-tts"] > 10,
+    check(tts_price("gemini-tts") > 10,
           "which only holds if the rate is per million characters")
+
+    # One price: the Studio's estimate comes from the adapter's token price,
+    # not a second number typed into the server.
+    check("gemini-tts" not in PRICE,
+          "the server keeps no Gemini price of its own", str(PRICE))
+    check(abs(_TG2.price_per_mchars("gemini-3.8-flash-tts")
+              - 9.0 * _TG2.TOKENS_PER_SECOND / _TG2.CHARS_PER_SECOND) < 1e-9,
+          "the per-character rate is the token rate converted")
+    check(_TG2.price_per_mchars("gemini-3.8-flash-lite-tts")
+          < _TG2.price_per_mchars("gemini-3.8-flash-tts"),
+          "and the cheaper lite voice is quoted cheaper")
+    check(_TG2.price_per_mtok("some-future-tts") == _TG2.price_per_mtok(None) > 0,
+          "an unknown model is priced as the default, never as free")
+    srcs = "".join((HERE / f).read_text(encoding="utf-8") for f in
+                   ("realme/app/server.py", "realme/gemparallel.py",
+                    "probe_gemini_tts.py", "realme/adapters/tts_gemini.py"))
+    check("19.30" not in srcs and ".get(model, 9.0)" not in srcs
+          and ".get(self.model, 9.0)" not in srcs,
+          "and no copy of the price or its fallback is left elsewhere")
 
     print("\nthe guide travels, and travels whole")
     from realme.core.build import (GUIDE_VIDEO, GUIDE_VIDEO_SOURCES, SHIP_FILES,
@@ -1426,6 +1446,20 @@ def main() -> int:
     install = read_text(HERE / "make_github_package.py")
     check("realme engine install" in install,
           "the public INSTALL.md tells a reader how to get an engine")
+
+    print("\nthe script-writer menu offers only models that write text")
+    from realme.adapters.script_writer import writes_scripts, DEFAULT_MODEL
+    for m in ("gemini-3.8-flash", "gemini-2.5-pro", "gemini-flash-latest",
+              "gemini-3.5-flash-lite", "gemma-4-31b-it", DEFAULT_MODEL,
+              "models/gemini-3.8-flash"):
+        check(writes_scripts(m), f"{m} is offered")
+    for m in ("gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts",
+              "gemini-3-pro-image", "gemini-3.1-flash-image-preview",
+              "lyria-3.5", "nano-banana-pro-preview", "gemini-3.5-transcribe",
+              "gemini-robotics-er-2-preview", "deep-research-preview-04-2026",
+              "gemini-2.5-computer-use-preview-10-2025",
+              "antigravity-preview-latest", "gemini-embedding-001"):
+        check(not writes_scripts(m), f"{m} is not")
 
     print()
     print("all good" if not FAILS else f"{FAILS} FAILED")

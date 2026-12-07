@@ -55,13 +55,6 @@ CANDIDATES = {
 SHORTLIST = ("en_US-amy-medium", "en_GB-cori-high", "en_US-hfc_female-medium",
              "en_US-kristin-medium", "en_GB-jenny_dioco-medium")
 
-#: There is no `en_US-amy-high`. Amy is published at low and medium only, and
-#: the medium is the best Amy there is. Only three English voices have a high
-#: tier at all -- en_US-lessac-high, en_GB-cori-high, and en_US-libritts-high,
-#: which is a 904-speaker model RealMe cannot address. The tier is model
-#: size and sample rate, not a ranking of voices: speaker and source
-#: recordings matter more than tier.
-HIGH_TIER = ("en_US-lessac-high", "en_GB-cori-high")
 
 #: What each voice reads. Written to expose what makes a voice sound
 #: mechanical rather than to be pleasant: a question that needs a rising

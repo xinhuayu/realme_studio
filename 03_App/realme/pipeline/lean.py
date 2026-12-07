@@ -297,6 +297,14 @@ def plan(pdir: Path, name: str, deck: Path | None = None,
             "rendered": rendered, "current": current}
 
 
+def same_voice(record: dict, tts) -> bool:
+    """Only reuse kept slides when their recorded voice matches this one."""
+    from realme.pipeline.lecture import voice_identity
+    saved = record.get("voice_identity")
+    return bool(saved and record.get("voice") == getattr(tts, "name", tts.__class__.__name__)
+                and saved == voice_identity(tts))
+
+
 def rerecord(pdir: Path, deck: Path, tts, *, name: str, also=None,
              mode: str = "natural", pause_scale: float = 1.0,
              check_audio: bool = True, keep_lean: bool = True,
@@ -318,11 +326,11 @@ def rerecord(pdir: Path, deck: Path, tts, *, name: str, also=None,
     rec, current = p["record"], p["current"]
     voice_was = rec.get("voice", "")
     voice_now = getattr(tts, "name", tts.__class__.__name__)
-    if voice_was and voice_now != voice_was:
+    if not same_voice(rec, tts):
         raise MediaError(
-            f"{name}.mp4 was recorded with {voice_was}; re-recording some "
-            f"slides with {voice_now} would mix two voices in one video. "
-            f"Render the whole lecture again to change the voice.")
+            f"Cannot confirm that {name}.mp4 uses the current voice. "
+            "Replacing only some slides could mix two voices in one video. "
+            "Render the whole lecture to use the current voice.")
     redo_ids = {sid for sid, _ in p["redo"]}
     for sid, why in p["redo"]:
         seg = next(s for s in current.segments if s.segment_id == sid)

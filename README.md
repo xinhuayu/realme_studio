@@ -86,6 +86,8 @@ Your own material does not live here. It lives in `%USERPROFILE%\RealMeStudio`
 
 ## For a maintainer
 
+Install the test dependencies with `python -m pip install -e "03_App[test]"`.
+
 ```
 python 03_App\verify_tree.py         checks that must pass before packaging
 python 03_App\run_tests.py --json    every check and suite; one exit code and a JSON summary
@@ -129,8 +131,12 @@ and how it was checked, is in
   engine cpp --cpp-action rebuild`; `rebuild-all` also restages GGML and
   builds the timing copy) rebuilds for the same processor and GPU setting,
   keeping the working engine aside and restoring it if the build fails.
-  Packages do not carry `models_q8\`; a build or the first recording makes it.
-- Defaults: the 8-bit model once made (`REALME_QWEN3CPP_QUANT=f16` for the
+  Packages carry `models_q8\` (the local voice reads it as it is) unless
+  made with `--no-qwen`; then a build makes it.
+- Defaults of the previous engine (`qwen3cpp`). The local voice's are fixed
+  in `engines/rev.py`: one thread per physical core up to 16, and 16
+  sentences a pass with 32 GB of memory or more, else 8
+  (`REALME_RECORD_BATCH` overrides). The previous engine's: the 8-bit model once made (`REALME_QWEN3CPP_QUANT=f16` for the
   16-bit one), one thread per core up to 6 (`REALME_ENGINE_THREADS`), the
   fast snake and the 32-bit vocoder with RealMe's own convolution kernel
   (`QWEN3_TTS_FAST_SNAKE`; `QWEN3_TTS_VOCODER_F32=3` on an engine built with
@@ -151,9 +157,9 @@ and how it was checked, is in
   (`03_App\run_cpu_combinations.py`) times every combination of the local
   voice's switches and pass sizes, checks they give the same audio, and says
   the fastest; `03_App\run_codebook_listening.py` renders the predictor-step
-  and 8-bit-vocoder variants side by side to listen to. For the previous
-  engine, `realme engine-timing --compare`, `realme bench-batch` and
-  `realme bench-parallel` remain on the command line (their launchers were
+  and 8-bit-vocoder variants side by side to listen to. `realme bench-batch`
+  measures the best pass size for the local voice. For the previous engine,
+  `realme engine-timing --compare` and `realme bench-parallel` remain on the command line (their launchers were
   retired in November 2026). None changes the working engine.
 
 ### The voice server

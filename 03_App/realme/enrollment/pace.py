@@ -33,7 +33,6 @@ NOISE_DB = "-32dB"
 MIN_SILENCE_S = 0.18
 
 MIN_SPEED, MAX_SPEED = 0.55, 1.25
-FALLBACK_SPEED = 0.8
 
 #: A measured correction this small is reported as no correction at all.
 #:

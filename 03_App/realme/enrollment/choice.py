@@ -4,7 +4,8 @@ Whether RealMe speaks in a cloned voice, and which one.
 Voice cloning is optional. A new installation is asked once:
 
   gemini  your voice cloned at Google -- needs a Gemini key on a paid project
-  local   the free local clone, qwen3cpp -- available from the RealMe developer
+  local   the free local clone, realme-rev-qwen3-tts -- in a RealMe package,
+          or built by 3_Get_Voice_Engine.bat
   none    the free draft voices (Amy, Ryan, Cori)
 
 The answer sets the voice a lecture uses (`adapters.tts`) and is remembered as
@@ -28,9 +29,9 @@ PROMPT = f"""
 
     1  Yes, with Gemini  - your voice cloned at Google. Needs a Gemini key on a
                            paid project; about $1 per hour of lecture.
-    2  Yes, locally      - the free local clone (qwen3cpp). Nothing leaves this
-                           computer and nothing to pay; about real time on a
-                           6-core PC. Comes in a RealMe package, or
+    2  Yes, locally      - the free local clone (realme-rev-qwen3-tts). Nothing
+                           leaves this computer and nothing to pay; faster than
+                           real time on a 6-core PC. Comes in a RealMe package, or
                            00_Windows\\3_Get_Voice_Engine.bat builds it.
     3  No                - use the free draft voices (Amy, Ryan, Cori).
 

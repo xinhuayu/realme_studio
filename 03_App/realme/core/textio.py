@@ -79,7 +79,3 @@ def read_text(path, *, repair: bool = True, log=None) -> str:
     return text
 
 
-def read_json(path, *, log=None):
-    """`read_text` plus `json.loads`, for the state files."""
-    import json
-    return json.loads(read_text(path, log=log))

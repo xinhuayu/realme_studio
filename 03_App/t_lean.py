@@ -76,6 +76,11 @@ class Other(Stub):
     name = "another-voice"
 
 
+class Reenrolled(Stub):
+    def voice_fingerprint(self):
+        return "stub:v2"
+
+
 def media_in(work: Path) -> list[str]:
     return sorted(f.name for f in work.rglob("*")
                   if f.is_file() and f.suffix in (".wav", ".mp4"))
@@ -186,13 +191,15 @@ def main() -> int:
     print("\nanother voice")
     m.segments[2].spoken_text = "Slide three, said again."
     lec.save_script(proj, m)
-    try:
-        lean.rerecord(proj, proj / "deck.pdf", Other(), name=name,
-                      check_audio=False, log=lambda *_: None)
-        mixed = True
-    except MediaError as e:
-        mixed = "mix two voices" not in str(e)
-    check(not mixed, "re-recording one slide in a different voice is refused")
+    for voice in (Other(), Reenrolled()):
+        try:
+            lean.rerecord(proj, proj / "deck.pdf", voice, name=name,
+                          check_audio=False, log=lambda *_: None)
+            refused = False
+        except MediaError as e:
+            refused = "mix two voices" in str(e)
+        check(refused and not voice.calls,
+              f"partial recording with {voice.voice_fingerprint()} ({voice.name}) is refused")
 
     print("\nthe .zip")
     z = lean.bundle(proj, WORK / "lecture.zip", deck=proj / "deck.pdf")
@@ -251,6 +258,8 @@ def main() -> int:
 def studio_routes(deck: Path) -> None:
     """The same, through the Studio: what its buttons call."""
     import io, time
+    from threading import Event
+    from unittest.mock import patch
     from fastapi.testclient import TestClient
     from realme.adapters.script_writer import PlaceholderScriptWriter
     from realme.app import server as S
@@ -269,14 +278,17 @@ def studio_routes(deck: Path) -> None:
     lec.save_script(proj, m)
     c = TestClient(S.app, base_url="http://127.0.0.1")
 
-    def run(body):
-        j = c.post("/api/lecture/studio_lean/render", json=body).json()
+    def wait_for(job_id):
         for _ in range(600):
-            st = c.get(f"/api/jobs/{j['job_id']}").json()
+            st = c.get(f"/api/jobs/{job_id}").json()
             if st["status"] in ("done", "error"):
                 return st
             time.sleep(0.2)
         return st
+
+    def run(body):
+        job_id = c.post("/api/lecture/studio_lean/render", json=body).json()["job_id"]
+        return wait_for(job_id)
 
     st = run({"tts": "stub"})
     check(st["status"] == "done", "a render through the Studio finishes",
@@ -316,6 +328,45 @@ def studio_routes(deck: Path) -> None:
     check(st["status"] == "done" and st["result"].get("rerecorded") == [3],
           "a lecture brought back is edited slide by slide in the Studio too",
           (st.get("error"), st.get("result", {}).get("rerecorded")))
+
+    print("\none render per lecture")
+    started, release = Event(), Event()
+    render = lec.render
+
+    def hold_render(*args, **kwargs):
+        started.set()
+        if not release.wait(timeout=10):
+            raise RuntimeError("Render test gate timed out")
+        return render(*args, **kwargs)
+
+    eng = Reenrolled()
+    with patch.object(lec, "render", side_effect=hold_render):
+        response = c.post("/api/lecture/studio_lean/render", json={"tts": "stub"})
+        try:
+            check(response.status_code == 200 and started.wait(timeout=5),
+                  "a different voice with the same engine starts a full render")
+            duplicate = c.post("/api/lecture/studio_lean/render", json={"tts": "stub"})
+            rejoin = c.post("/api/lecture/studio_lean/inserts/apply")
+            check(duplicate.status_code == 409 and rejoin.status_code == 409,
+                  "a second render and a reassembly are refused during the first",
+                  (duplicate.status_code, rejoin.status_code))
+        finally:
+            release.set()
+        st = wait_for(response.json()["job_id"])
+    check(st["status"] == "done" and "rerecorded" not in st["result"] and eng.calls,
+          "the full render completes in the new voice", st.get("error"))
+    st = run({"tts": "stub"})
+    check(st["status"] == "done" and st["result"].get("rerecorded") == [],
+          "the finished render releases the lecture and records the new voice identity")
+
+    proj = S.PROJECTS / "studio_lean"
+    from realme.pipeline import lean
+    rec, = lean.renders(proj).values()
+    legacy = {k: v for k, v in rec.items() if k != "voice_identity"}
+    lec._record_assembly(proj / "_work", legacy)
+    check(not S._slide_level(proj, legacy["name"], eng, layout=legacy["layout"],
+                             signalling=legacy["signalling"], video=legacy, fresh=False),
+          "an older compacted lecture without a voice identity uses a full render")
 
 
 if __name__ == "__main__":

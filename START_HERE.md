@@ -12,7 +12,7 @@ paper or a topic into a two-voice podcast.
 | | |
 |---|---|
 | **Gemini** (`gemini-tts`) | your voice cloned in your Google project. Every sentence of a lecture is sent there to be spoken. No graphics card; a lecture records in about a third of its length (100 minutes in 30–40), because the slide videos are made while the audio comes back and two sentences are requested at once; about a dollar an hour of lecture, 130 languages. Needs a **paid** Gemini project: on the free tier Google's terms say people may review what you send, and your voice is personal information |
-| **The free local clone** (`realme-rev-qwen3-tts`) | your voice cloned on your own computer, by RealMe's revised voice engine. Nothing leaves it and nothing to pay; faster than real time on a 6-core PC (a 52-minute lecture recorded in 33 minutes), longer on a smaller laptop; 10 languages. It comes in a RealMe package, or `3_Get_Voice_Engine.bat` builds it (section 12) |
+| **The free local clone** (`realme-rev-qwen3-tts`) | your voice cloned on your own computer, by RealMe's revised voice engine. Nothing leaves it and nothing to pay; faster than real time on a 6-core PC (a 52-minute lecture recorded in about 30 minutes), longer on a smaller laptop; 10 languages. It comes in a RealMe package, or `3_Get_Voice_Engine.bat` builds it (section 12) |
 | **No clone** | the three free draft voices — Amy, Ryan and Cori — read your lectures |
 
 The draft voices are there either way: use them to hear a script before you
@@ -76,6 +76,7 @@ Other launchers:
 | **_Tune_Voice_Engine.bat** | finds the fastest settings of the local voice on this computer (20–40 minutes) |
 | **_Run_Tests.bat** | runs every check and test suite |
 | **_Make_Package_For_Others.bat** | builds `RealMe_Package.zip` for a colleague: no voice, no key |
+| **7_Make_Migration_Package.bat** | packs RealMe, its built tools and models, and your enrolled voice, to move to another computer of your own (keep it private). Your key is not included: set it again there |
 
 ---
 
@@ -379,7 +380,7 @@ different lectures; the notes and slides follow their video.
 ```
 realme insert out\my_lecture confounding.mp4 --after 12 --title "Confounding, animated"
 realme split out\my_lecture\my_lecture.mp4 --at 21
-realme merge a.mp4 b.mp4
+realme merge a.mp4 b.mp4 -o joined.mp4
 ```
 
 ---
@@ -468,7 +469,7 @@ your narration leaves the machine, it works with the network unplugged, and
 recording costs nothing. It runs on **RealMe's revised voice engine**: the
 open-source qwen3-tts.cpp (by predict-woo, on the GGML library) with RealMe's
 changes, which make it several times as fast with the same sound. On a
-6-core PC a 52-minute lecture recorded in 33 minutes (0.63 of its length),
+6-core PC a 52-minute lecture recorded in about 30 minutes (0.59 of its length),
 against 3.8 seconds of work per second of speech for the original engine. Longer on a smaller laptop. Draft with Amy or Ryan first and let the final render run
 unattended. The same engine is published on its own as
 **realme-qwen3-tts.cpp**, for anyone who wants it outside RealMe.
@@ -507,15 +508,13 @@ the working engine back.
 
 ### What makes it fast
 
-- **One thread per core** (up to 6); a computer with 12 or more cores records
-  with two or more copies of the engine at once.
+- **One thread per physical core** (up to 16), one copy of the engine.
 - **Several sentences per pass**: the engine's time goes mostly into reading
   its model from memory, so a pass of several sentences reads it once for
-  all of them. The sound is exactly the same as one at a time. By default 8
-  per pass, fewer where memory is short; as each sentence finishes, the next
-  takes its place in the pass. The local voice uses 16 per pass with 32 GB
-  of memory or more, else 8; `00_Windows\_Tune_Voice_Engine.bat` measures
-  the best on your computer.
+  all of them. The sound is exactly the same as one at a time. The local
+  voice uses 16 per pass with 32 GB of memory or more, else 8; as each
+  sentence finishes, the next takes its place in the pass.
+  `00_Windows\_Tune_Voice_Engine.bat` measures the best on your computer.
 - **The 8-bit model**, which reads half as much per step and is not told
   apart in listening. In a pass, RealMe multiplies each 8-bit weight row
   against every sentence at once, with exactly GGML's arithmetic (AVX2 on
@@ -536,17 +535,15 @@ the working engine back.
 
 ### A real example
 
-A 51-slide lecture, a 52-minute video of 578 sentences, recorded in **35 to
-37 minutes** and rendered in **36½ to 38** from start to finish, in two
-runs -- 0.71 to 0.73 times the lecture's length (before the latest changes,
-the same lecture took 44 and 46 minutes).
-The computer was a small Intel NUC: an i7-10710U, a 15-watt laptop processor
-with 6 cores and 12 threads, 64 GB of DDR4-2667 memory and no graphics card
-(Intel UHD graphics only), with the engine built for AVX2 processors. The
-settings were RealMe's defaults: the 8-bit model, 8 sentences per pass (what
-measured on it), refilled as sentences finished, RealMe's
-vocoder kernel, 6 threads, and two
-slide-video encoders on the 6 threads the engine leaves free.
+A 51-slide lecture, a 52-minute video (51.7 minutes) of 578 sentences,
+recorded in **30 minutes** (1814 seconds, 0.59 of its length) and rendered in
+**31½** from start to finish (0.61). The computer was a small Intel NUC: an
+i7-10710U, a 15-watt laptop processor with 6 cores and 12 threads, 64 GB of
+DDR4-2667 memory and no graphics card (Intel UHD graphics only), with the
+engine built for AVX2 processors. The settings were RealMe's defaults: the
+8-bit model, 16 sentences per pass, refilled as sentences finished, 12
+predictor steps, RealMe's vocoder kernel, one thread per core, and the slide
+videos made on the threads the engine leaves free.
 
 On other computers: the model's steps mostly wait on memory, so faster
 memory (DDR5, or more memory channels) speeds those up; the vocoder is
@@ -587,28 +584,26 @@ realme-qwen3-tts.cpp, so anyone can build it from that source too.
 
 ### Settings
 
-Three choices are in **Twin Setup** (shown once the local clone is
-installed): *Free local clone: model* (8-bit, the default, or 16-bit),
-*Sentences per pass*, and *Vocoder* (faster, the default, or original). The
-model and pass size take effect from the next preview or render; the vocoder
-when the Studio is started again. Each model keeps its own recordings, so a
-lecture recorded in the other model is recorded again the next time it
-renders. (`realme key REALME_QWEN3CPP_QUANT f16`, `REALME_RECORD_BATCH`,
-`QWEN3_TTS_FAST_SNAKE 0` and `QWEN3_TTS_VOCODER_F32 0` set the same things
-from the command line.)
+The local voice (`realme-rev-qwen3-tts`) has its model and vocoder fixed: the
+8-bit model and RealMe's fast vocoder. Its one choice in **Twin Setup** is
+*Sentences per pass*, which takes effect from the next preview or render
+(`REALME_RECORD_BATCH` sets the same from the command line). The previous
+engine (`qwen3cpp`) also offers *model* (8-bit or 16-bit) and *Vocoder*
+(faster or original); each model keeps its own recordings
+(`realme key REALME_QWEN3CPP_QUANT f16`, `QWEN3_TTS_FAST_SNAKE 0` and
+`QWEN3_TTS_VOCODER_F32 0` set those from the command line).
 
 **Automatic defaults**, the first button under those choices, puts every
-voice-engine setting back to RealMe's own for this computer at once: the
-8-bit model, 8 sentences per pass (fewer where memory is short), the fastest
-vocoder the engine was built with, threads and engine copies by the cores,
-and no engine switch from `realme key`. Settings made in the shell before the
-Studio started are left alone and named; recordings already made are kept.
-These defaults suit most computers. **Measure this computer**, the second
-button, is optional: it finds the best pass size for this one (about 15
-minutes, followed in Activity; nothing else records meanwhile), for the previous engine. After the voice engine is rebuilt, a measurement
-made before the rebuild is set aside and the default used until it is
-measured again. `realme setup` says which pass size and vocoder are in use
-and where the pass size comes from.
+voice-engine setting back to RealMe's own for this computer at once: 16
+sentences per pass with 32 GB of memory or more, else 8, threads by the
+cores, and no engine switch from `realme key`. Settings made in the shell
+before the Studio started are left alone and named; recordings already made
+are kept. These defaults suit most computers. **Measure this computer**, the
+second button, is optional: it finds the best pass size for this one (about
+15 minutes, followed in Activity; nothing else records meanwhile). After the
+voice engine is rebuilt, a measurement made before the rebuild is set aside
+and the default used until it is measured again. `realme setup` says which
+pass size is in use and where it comes from.
 
 If it does not start:
 

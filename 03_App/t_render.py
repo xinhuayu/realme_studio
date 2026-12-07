@@ -642,6 +642,22 @@ def main():
           f"and a project whose deck is gone says so, not 500 "
           f"({resp.status_code})")
 
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    from realme.pipeline import lecture
+    manifest = SimpleNamespace(script_source="imported-script", total_measured_s=lambda: 24.0)
+    info = {"streams": [{"codec_type": kind} for kind in ("video", "audio", "subtitle")],
+            "format": {"duration": "24", "size": "248000", "bit_rate": "82666"}}
+    with patch.object(lecture, "probe", return_value=info):
+        check(lecture.verify(tmp / "draft.mp4", manifest)["verdict"] == "PASS",
+              "a valid low-bitrate lecture passes verification")
+        info["format"]["bit_rate"] = "0"
+        check(not lecture.verify(tmp / "draft.mp4", manifest)["checks"]["nonzero_bitrate"],
+              "an explicitly zero bitrate still fails")
+        info["format"]["bit_rate"] = "N/A"
+        check(lecture.verify(tmp / "draft.mp4", manifest)["verdict"] == "PASS",
+              "file size and duration suffice when a bitrate is not reported")
+
     print()
     print("all good" if not FAILS else f"{FAILS} FAILED")
     return 1 if FAILS else 0

@@ -164,19 +164,16 @@ if factory_users != 3: inv.append(f"only {factory_users}/3 call sites use the fa
 fac = (APP / "realme/adapters/factory.py").read_text(encoding="utf-8")
 if "ensure_reference_wav" not in fac:
     inv.append("factory does not convert the reference clip")
-# The voice converters are retired; their source may still be in the tree,
-# unreferenced. These two guards apply only while it is there.
-vc_path = APP / "realme/adapters/vc.py"
-if vc_path.is_file():
-    vc_src = vc_path.read_text(encoding="utf-8")
-    if "from librosa.filters import mel" not in vc_src:
-        inv.append("librosa guard no longer tests the numba path")
-    if "del sys.modules[name]" not in vc_src:
-        inv.append("librosa shim does not purge the failed module first")
+# The voice converters (adapters/vc.py, engines/knnvc, engines/ov) were
+# removed in December 2026: nothing may bring them back unnoticed.
+for _gone in ("realme/adapters/vc.py", "realme/engines/vc_install.py",
+              "realme/engines/knnvc", "realme/engines/ov"):
+    if (APP / _gone).exists():
+        inv.append(f"{_gone} is back; the voice converters were removed")
 # tuning flags must be strippable AND declared, or --help stops listing them
 cli_all = (APP / "realme/cli.py").read_text(encoding="utf-8")
 import ast as _ast
-for flag in ("--piper-voice", "--piper-speed", "--vc-topk", "--vc-tau", "--vc-polish"):
+for flag in ("--piper-voice", "--piper-speed"):
     if cli_all.count(f'"{flag}"') < 2:
         inv.append(f"{flag} is not both declared and strippable")
 if "_take_tuning_flags(argv)" not in cli_all:

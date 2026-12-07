@@ -6,9 +6,9 @@ integrated qwen3-tts.cpp) with `_Rebuild_Voice_Engine.bat` or
 model files the free local clone already has (tools/qwen3cpp/models_q8),
 mapped, as they are: nothing is converted or prepared.
 
-The original engines stay beside it for reference and as fallback: qwen3
-(Python) and qwen3cpp (the same source built the older way, run with
-upstream's settings).
+The previous engine, qwen3cpp (the same source built the older way), stays
+beside it: it converts and quantizes the model files and is the portable
+build a colleague's package carries. It is no longer offered as a voice.
 
 Its settings are the ones measured on the NUC (38 runs, identical audio):
 the code predictor's batched attention with kept graphs, attention join,
@@ -70,13 +70,21 @@ def library_folder(home):
     return own
 
 
-def default_threads():
-    """One per core (at most MAX_THREADS); REALME_ENGINE_THREADS overrides."""
+def env_threads():
+    """REALME_ENGINE_THREADS when it is set to 1..64, else None."""
     raw = os.environ.get('REALME_ENGINE_THREADS', '').strip()
-    if raw.isdigit() and 1 <= int(raw) <= 64:
-        return int(raw)
+    return int(raw) if raw.isdigit() and 1 <= int(raw) <= 64 else None
+
+
+def core_threads():
+    """One per physical core, at most MAX_THREADS, at least 2."""
     from realme.core.cpu import physical_cores
     return max(2, min(MAX_THREADS, physical_cores()))
+
+
+def default_threads():
+    """One per core (at most MAX_THREADS); REALME_ENGINE_THREADS overrides."""
+    return env_threads() or core_threads()
 
 
 def batch_default(home=None):
@@ -160,7 +168,17 @@ def selection(home):
         if config.get('name', NAME) != NAME:
             raise ValueError(f'Expected engine identity {NAME}')
     out = dict(name=NAME, schema=2)
-    out['threads'] = int(config['threads']) if config.get('schema') == 2 and config.get('threads') else default_threads()
+    # Threads: REALME_ENGINE_THREADS, then this computer's saved choice, then
+    # one per core. The variable wins over the file, as it is documented to:
+    # it is how a run is tried with another count without touching the file.
+    saved = int(config['threads']) if config.get('schema') == 2 and config.get('threads') else None
+    out['saved_threads'] = saved
+    if env_threads():
+        out['threads'], out['threads_from'] = env_threads(), 'REALME_ENGINE_THREADS'
+    elif saved:
+        out['threads'], out['threads_from'] = saved, 'local/active.json'
+    else:
+        out['threads'], out['threads_from'] = core_threads(), 'one per core'
     out['enabled'] = int(config['enabled']) if config.get('schema') == 2 and 'enabled' in config else ENABLED
     out['cp_steps'] = int(config.get('cp_steps', DEFAULT_STEPS)) if config.get('schema') == 2 else DEFAULT_STEPS
     if not 1 <= out['threads'] <= 64 or out['enabled'] & ~MASK or not 1 <= out['cp_steps'] <= FULL_STEPS:
@@ -180,7 +198,9 @@ def configure(home, threads=None, models=None, enabled=None, cp_steps=None):
     home = Path(home)
     current = selection(home)
     config = dict(name=NAME, schema=2,
-                  threads=int(threads or current['threads']),
+                  # The file keeps its own count: a REALME_ENGINE_THREADS
+                  # set for this run is not written into it.
+                  threads=int(threads or current['saved_threads'] or core_threads()),
                   enabled=int(current['enabled'] if enabled is None else enabled),
                   cp_steps=int(cp_steps or current['cp_steps']),
                   models=str(Path(models).resolve() if models else current['models']))

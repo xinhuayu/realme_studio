@@ -94,7 +94,7 @@ def fig3():
     save(fig, 'fig3_speed.pdf')
 
 def fig4():
-    s = json.load(open(os.path.join(HERE, 'stages.json')))
+    s = json.load(open(os.path.join(HERE, 'stages.json'), encoding='utf-8'))
     parts = [('predictor', 'Acoustic predictor', BLUE), ('talker', 'Talker', AQUA),
              ('vocoder', 'Vocoder', ORANGE), ('other', 'Other', MUTED)]
     rows = [('revised', 'Batched predictor attention,\nkept predictor graphs,\nordered talker attention'), ('earlier', 'Earlier settings')]

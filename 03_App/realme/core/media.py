@@ -150,9 +150,6 @@ def duration_of(path: Path) -> float:
     return float(d)
 
 
-def stream_kinds(path: Path) -> set[str]:
-    return {s.get("codec_type") for s in probe(path)["streams"]}
-
 
 def write_wav(path: Path, pcm16_bytes: bytes, sample_rate: int, channels: int = 1) -> Path:
     """Write a REAL RIFF wav, header included, not bare PCM."""

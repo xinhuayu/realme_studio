@@ -2014,15 +2014,6 @@ def export_server_bundle(out: Path, home: Path | None = None,
     return out
 
 
-def ffn_applied(home: Path | None = None) -> bool:
-    """Was this engine built with ffn_down kept as F32?"""
-    import json as _json
-    try:
-        return bool(_json.loads((Path(home or cpp_home()) / "build_info.json")
-                                .read_text(encoding="utf-8")).get("ffn_f32"))
-    except (OSError, ValueError):
-        return False
-
 
 def apply_thread_patch(tree: Path) -> bool:
     """Patch `tree/src/gguf_loader.cpp` so the thread count is applied.
@@ -2807,6 +2798,31 @@ APPCONTROL_ADVICE = """  This is Smart App Control / WDAC, not the antivirus, an
   anything unsigned."""
 
 
+def _rev_pass_line() -> list[str]:
+    """Pass size and vocoder of realme-rev-qwen3-tts, the local voice, as a
+    recording will use them; [] when it is not installed here."""
+    from realme.enrollment.choice import local_clone_installed
+    if not local_clone_installed():
+        return []
+    from realme.engines import rev
+    from realme.adapters.tts_qwen3_dll import _batch_saved
+    home = rev.engine_home()
+    raw = os.environ.get("REALME_RECORD_BATCH", "").strip()
+    b = raw or rev.batch_default(home)
+    saved = _batch_saved().get(rev.NAME)
+    why = ("REALME_RECORD_BATCH" if raw
+           else "measured on this computer and engine" if saved and int(b) == saved[0]
+           else "the default for this computer's memory")
+    refill = os.environ.get("REALME_RECORD_STREAM", "").strip() != "0"
+    out = [f"passes     : {b} sentences per pass, {rev.NAME} ({why})"
+           + (", each finished sentence handing its place to the next" if refill else ""),
+           "vocoder    : RealMe's kernel (QWEN3_TTS_VOCODER_F32=3)"]
+    if not saved and not raw:
+        out.append("  optional: Twin Setup > Measure this computer (about 15 minutes) "
+                   "finds the best pass size for this one")
+    return out
+
+
 def pass_advice(home: Path | None = None) -> list[str]:
     """Sentences per pass and the vocoder, as they will be used here, and
     where the pass size comes from (measured on this engine, or the
@@ -2815,6 +2831,13 @@ def pass_advice(home: Path | None = None) -> list[str]:
         from realme.adapters.tts_qwen3_dll import (DEFAULT_BATCH, DEFAULTED, batch_built_at,
                                                    batch_measured, batch_stale,
                                                    quant_setting, vocoder_defaults)
+        if home is None:
+            # The voice that records is realme-rev-qwen3-tts when it is
+            # installed: its pass size is its own (rev.batch_default), not the
+            # previous engine's measurement in qwen3_batch.json.
+            rev_line = _rev_pass_line()
+            if rev_line:
+                return rev_line
         h = Path(home or cpp_home())
         if not batch_built_at(h):
             return ["passes     : one sentence at a time (this engine was built before "

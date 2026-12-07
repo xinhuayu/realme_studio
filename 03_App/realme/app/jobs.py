@@ -53,7 +53,14 @@ class JobRunner:
             return
         try:
             from realme.core.textio import read_text
-            for d in json.loads(read_text(self.state_path)):
+            entries = json.loads(read_text(self.state_path))
+        except Exception as e:
+            import sys
+            print(f"  [jobs] could not read {self.state_path.name} ({e}); "
+                  f"starting with no job history", file=sys.stderr, flush=True)
+            return
+        for d in entries:
+            try:
                 job = Job(id=d["id"], kind=d["kind"], label=d["label"],
                           status=d["status"], progress=d.get("progress", 0.0),
                           log=d.get("log", []), result=d.get("result"),
@@ -66,8 +73,8 @@ class JobRunner:
                     job.say("Interrupted - the app restarted. Re-run to resume; "
                             "finished segments are reused from the ledger.")
                 self.jobs[job.id] = job
-        except Exception:
-            pass
+            except Exception:
+                continue                # one bad entry; keep the rest
 
     def _save(self) -> None:
         if not self.state_path:

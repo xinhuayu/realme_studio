@@ -258,18 +258,24 @@ def _origin_ok(origin: str, host_header: str) -> bool:
 runner = JobRunner(state_path=DATA / "jobs.json")
 profile = Profile(DATA / "profile")
 
-# TTS price per million characters, for the pre-render estimate.
-#: Dollars per million CHARACTERS of narration -- the unit
-#: `lec.estimate_cost` divides by. Local engines are absent and cost nothing.
-#:
-#: gemini-tts is billed per audio token, not per character, so it has to be
-#: converted: $9 per million audio tokens at ~32 tokens a second is $1.04 an
-#: hour of speech, and this prose runs at about 15 characters a second
-#: (measured on the probe's own calibration clips), so a million characters is
-#: 18.5 hours and about $19.30. Both halves of the Google price double on
-#: 1 January 2027.
-PRICE = {"espeak": 0.0, "google_chirp3": 60.0, "elevenlabs": 165.0,
-         "chatterbox": 0.0, "gemini-tts": 19.30}
+#: Dollars per million CHARACTERS of narration, for the pre-render estimate
+#: -- the unit `lec.estimate_cost` divides by. Local engines are absent and
+#: cost nothing. Gemini is not here: it is billed per audio token, and its
+#: price lives in one place, the adapter (`tts_gemini.price_per_mchars`, for
+#: the Gemini voice model in use). See `tts_price`.
+PRICE = {"google_chirp3": 60.0, "elevenlabs": 165.0}
+
+
+def tts_price(tts: str) -> float:
+    """Dollars per million characters for the voice `tts`, as estimated
+    before a render; 0 for a voice that costs nothing."""
+    if tts == "gemini-tts":
+        from realme.adapters.tts_gemini import price_per_mchars, DEFAULT_MODEL
+        g = profile.data.get("gemini_voice") or {}
+        model = (g.get("model") or os.environ.get("REALME_GEMINI_TTS_MODEL")
+                 or DEFAULT_MODEL)
+        return price_per_mchars(model)
+    return PRICE.get(tts, 0.0)
 
 
 #: What a slide added by a revision carries until narration is written for it.
@@ -367,8 +373,13 @@ def engine_for(spec: str, *, pace: float | None = None, max_spend=None):
     # per render even though the engine underneath is shared; and the saved
     # speed is read now, so a change on the page applies to the next render.
     from realme.pipeline.speak import spend_capped
-    tts = casting.with_voice_speed(make_tts(name, **overrides), spec,
-                                   profile.data)
+    tts = make_tts(name, **overrides)
+    if name == "realme-rev-qwen3-tts":
+        ref = tts.reference_wav
+        if not ref or not Path(ref).is_file():
+            raise HTTPException(400, "Enroll your voice in Twin Setup → Your voice, "
+                                "or choose a draft voice.")
+    tts = casting.with_voice_speed(tts, spec, profile.data)
     try:
         return spend_capped(tts, max_spend)
     except ValueError as e:
@@ -477,7 +488,21 @@ def _local_clone_state() -> dict:
         "vocoder": vocoder_setting(),
         "shell": [k for k in (QUANT_ENV, BATCH_ENV, *VOCODER_DEFAULTS)
                   if from_shell(k) and k not in DEFAULTED],
+        # For the local voice: engine settings set in the shell that it
+        # reads, and those it does not (they only reach the previous engine).
+        **_rev_shell(rev),
     }
+
+
+def _rev_shell(rev: dict) -> dict:
+    if not rev:
+        return {"shell_rev": [], "shell_ignored": []}
+    from realme.adapters.tts_qwen3_dll import DEFAULTED
+    from realme.core.env import from_shell
+    ignored = rev_ignores()
+    set_here = [k for k in ENGINE_KEYS if from_shell(k) and k not in DEFAULTED]
+    return {"shell_rev": [k for k in set_here if k not in ignored],
+            "shell_ignored": [k for k in set_here if k in ignored]}
 
 
 @app.get("/api/local-clone")
@@ -552,6 +577,8 @@ async def local_clone_set(patch: dict):
 #: choices for this computer: the model, passes and how they are filled,
 #: threads and engine copies, and the engine's switches. Nothing else in the
 #: settings file (keys, voices, the Studio's own settings) is touched.
+#: Not all of them reach the local voice (realme-rev-qwen3-tts): see
+#: `rev_ignores()`, which the page uses to say which ones matter.
 ENGINE_KEYS = ("REALME_QWEN3CPP_QUANT", "REALME_RECORD_BATCH", "REALME_RECORD_STREAM",
                "REALME_RECORD_LOOKAHEAD", "REALME_RECORD_WORKERS", "REALME_ENGINE_THREADS",
                "QWEN3_TTS_THREADS", "QWEN3_TTS_FAST_SNAKE", "QWEN3_TTS_VOCODER_F32",
@@ -567,6 +594,33 @@ ENGINE_KEYS = ("REALME_QWEN3CPP_QUANT", "REALME_RECORD_BATCH", "REALME_RECORD_ST
                "QWEN3_TTS_TALK_GRAPH_REUSE", "QWEN3_TTS_STAGE_TIMING", "QWEN3_TTS_CACHE_GROW",
                "QWEN3_TTS_WEIGHT_MMAP", "QWEN3_TTS_TEXT_MMAP", "QWEN3_TTS_ATTN_JOIN",
                "QWEN3_TTS_TOPK_SELECT", "REALME_TAKE_CHECK", "REALME_RUNAWAY_CHECK")
+#: ENGINE_KEYS only the previous engine (qwen3cpp) reads: its model choice,
+#: its own switches, the vocoder's frame limit of its older modes, the two
+#: switches the local voice takes from its switch mask (rev.ENABLED) instead,
+#: and engine copies (the local voice records with one engine).
+PREVIOUS_ONLY = frozenset({
+    "REALME_QWEN3CPP_QUANT", "QWEN3_TTS_FFN_F32", "QWEN3_TTS_BROADCAST",
+    "QWEN3_TTS_VOCODER_F32_MAX_FRAMES", "QWEN3_TTS_ATTN_JOIN",
+    "QWEN3_TTS_TOPK_SELECT", "REALME_RECORD_WORKERS"})
+
+
+def rev_ignores() -> set:
+    """ENGINE_KEYS that make no difference to the local voice: the ones its
+    every call sets itself (`rev.cpu_settings`, with this computer's predictor
+    steps), and PREVIOUS_ONLY. Derived, not listed, so a change to
+    cpu_settings cannot leave the page saying the wrong thing."""
+    try:
+        from realme.engines import rev
+        try:
+            steps = rev.selection(rev.engine_home())["cp_steps"]
+        except Exception:
+            steps = rev.DEFAULT_STEPS
+        fixed = set(rev.cpu_settings(1, cp_steps=steps))
+    except Exception:
+        fixed = set()
+    return (fixed | PREVIOUS_ONLY) & set(ENGINE_KEYS)
+
+
 #: The measurement started from Twin Setup, while it runs: its job id.
 MEASURING: dict = {"job": None}
 
@@ -623,7 +677,13 @@ def local_clone_automatic():
     if not (C.cpp_home() / "build_info.json").is_file() and not local_clone_installed():
         raise HTTPException(409, "The free local clone is not installed here.")
     cleared, kept = reset_engine_settings()
-    return {**_local_clone_state(), "cleared": cleared, "kept": kept}
+    state = _local_clone_state()
+    # Kept settings the local voice does not read are named apart, so the
+    # page does not say they still decide something.
+    ignored = rev_ignores() if state.get("local_voice") else set()
+    return {**state, "cleared": cleared,
+            "kept": [k for k in kept if k not in ignored],
+            "kept_ignored": [k for k in kept if k in ignored]}
 
 
 @app.post("/api/local-clone/measure")
@@ -920,7 +980,6 @@ def doctor():
                   for c in candidates()]
 
     voices = {}
-    have_ref = bool(profile.data.get("voice_reference"))
     # Only the engines this project actually sets up, and asked the cheap
     # question. `preflight()` is not used: for qwen3cpp it IS the 2 GB model
     # load, and for other registry entries it would try to import torch.
@@ -929,6 +988,7 @@ def doctor():
         try:
             inst = build_tts(nm)
             inst.check()
+            ref = getattr(inst, "reference_wav", None)
             # `clone` is a capability; `cloning_you` is whether it is actually
             # wired to your recording. qwen3cpp preflights fine with no
             # reference at all -- it just synthesises in the default speaker,
@@ -938,7 +998,8 @@ def doctor():
                           # Gemini's check() already requires an enrolled
                           # voice, so ready there means it is yours.
                           "cloning_you": bool(inst.is_voice_clone and
-                                              (have_ref or nm == "gemini-tts")),
+                                              (nm == "gemini-tts" or
+                                               (ref and Path(ref).is_file()))),
                           "placeholder": inst.is_placeholder}
         except Exception as e:
             voices[nm] = {"ok": False, "detail": str(e)[:1200],
@@ -1132,14 +1193,18 @@ def api_models(writer: str = "gemini"):
     So the page asks. If the key is missing or the call fails, the configured
     default is offered alone, with the reason.
     """
-    from realme.adapters.script_writer import list_models, DEFAULT_MODEL
+    from realme.adapters.script_writer import (list_models, DEFAULT_MODEL,
+                                               writes_scripts)
     from realme.adapters.script_writer_more import WRITERS, models_for
     if writer in WRITERS:
         # Claude and OpenAI: the same idea, asked of that company.
         return models_for(writer)
     try:
+        # Only models that write text: Google lists its speech, image, music
+        # and agent models under generateContent too, and none can draft.
         models = [m["id"] for m in list_models()
-                  if "generateContent" in m["methods"]]
+                  if "generateContent" in m["methods"]
+                  and writes_scripts(m["id"])]
     except Exception as e:
         return {"current": DEFAULT_MODEL, "models": [DEFAULT_MODEL],
                 "detail": str(e)[:200]}
@@ -1507,7 +1572,7 @@ def get_script(pid: str):
     tts = profile.data["adapters"]["tts"]
     waiting = pending.exists(pdir)
     return {"manifest": json.loads(m.model_dump_json()),
-            "cost": lec.estimate_cost(m, PRICE.get(tts, 0.0)), "voice": tts,
+            "cost": lec.estimate_cost(m, tts_price(tts)), "voice": tts,
             # The editor needs to say, above the notes, that these are proposed.
             "pending": waiting,
             # What a render would replace. Re-recording overwrites in place,
@@ -1574,7 +1639,7 @@ async def put_script(pid: str, body: dict):
         applied = pending.commit(pdir)
     return {"saved": True, "segments": len(m.segments),
             "applied": applied, "pending": pending.exists(pdir),
-            "cost": lec.estimate_cost(m, PRICE.get(profile.data["adapters"]["tts"], 0.0))}
+            "cost": lec.estimate_cost(m, tts_price(profile.data["adapters"]["tts"]))}
 
 
 @app.post("/api/lecture/{pid}/discard-revision")
@@ -2283,13 +2348,10 @@ def render_lecture(pid: str, body: dict | None = None):
     suffix = "" if getattr(tts, "is_voice_clone", False) else "_draft"
     layout = body.get("layout", v["layout"])
     signalling = body.get("signalling", profile.data.get("signalling", "highlight"))
-    slide_level = _slide_level(pdir, m.project_id + suffix, tts, layout=layout,
-                               signalling=signalling, video=v,
-                               fresh=bool(body.get("fresh")))
-
     def work(job):
         from realme.pipeline import lean
-        if slide_level:
+        if _slide_level(pdir, m.project_id + suffix, tts, layout=layout,
+                        signalling=signalling, video=v, fresh=bool(body.get("fresh"))):
             # Kept as its video and text: only changed slides are recorded.
             out = lean.rerecord(
                 pdir, deck, tts, name=m.project_id + suffix,
@@ -2320,7 +2382,7 @@ def render_lecture(pid: str, body: dict | None = None):
         return {"project_id": pid, "report": out["report"],
                 "files": {k: Path(p).name for k, p in out.items() if k != "report"}}
 
-    job = runner.submit("render", f"Render lecture — {pid}", _hold(pid, work))
+    job = _submit_render(pid, "Render lecture", work)
     return {"job_id": job.id}
 
 
@@ -2346,7 +2408,7 @@ def _slide_level(pdir: Path, name: str, tts, *, layout: str, signalling: str,
     if fresh or not lean.is_compact(pdir, name):
         return False
     rec = lean.renders(pdir).get(name) or {}
-    return (rec.get("voice") == getattr(tts, "name", tts.__class__.__name__)
+    return (lean.same_voice(rec, tts)
             and int(rec.get("width") or 0) == int(video["width"])
             and int(rec.get("height") or 0) == int(video["height"])
             and int(rec.get("fps") or 0) == int(video["fps"])
@@ -2357,28 +2419,39 @@ def _slide_level(pdir: Path, name: str, tts, *, layout: str, signalling: str,
 #: Lectures with a render being set up or running. Registered before the job
 #: is submitted and checked under the same lock as Remove and Keep-only, so
 #: neither can act on a lecture in the moment a render of it starts.
-_ACTIVE: dict[str, int] = {}
+_ACTIVE: set[str] = set()
 _ACTIVE_LOCK = threading.Lock()
 
 
 def _project_busy(pid: str) -> bool:
-    return _ACTIVE.get(pid, 0) > 0 or any(
+    return pid in _ACTIVE or any(
         j["status"] in ("queued", "running")
         and j.get("label", "").endswith(f"— {pid}") for j in runner.recent(200))
 
 
-def _hold(pid: str, work):
-    """`work`, with the lecture marked busy from now until it finishes."""
+def _submit_render(pid: str, label: str, work):
+    """Reserve the lecture before submitting a job that writes its render."""
     with _ACTIVE_LOCK:
-        _ACTIVE[pid] = _ACTIVE.get(pid, 0) + 1
+        if _project_busy(pid):
+            raise HTTPException(409, "This lecture already has a job in progress. "
+                                "Try again when it has finished.")
+        _ACTIVE.add(pid)
+
+    def release():
+        with _ACTIVE_LOCK:
+            _ACTIVE.discard(pid)
 
     def run(job):
         try:
             return work(job)
         finally:
-            with _ACTIVE_LOCK:
-                _ACTIVE[pid] -= 1
-    return run
+            release()
+
+    try:
+        return runner.submit("render", f"{label} — {pid}", run)
+    except Exception:
+        release()
+        raise
 
 
 @app.get("/api/lecture/{pid}/storage")
@@ -2638,7 +2711,7 @@ def inserts_apply(pid: str):
                 "files": {k: Path(v).name for k, v in out.items()
                           if k != "report"}}
 
-    job = runner.submit("render", f"Insert videos — {pid}", _hold(pid, work))
+    job = _submit_render(pid, "Insert videos", work)
     return {"job_id": job.id}
 
 
@@ -3016,7 +3089,7 @@ async def make_narration(text: str = Form(""), tts: str = Form(""),
 async def make_dialogue(topic: str = Form(...), mode: str = Form("debate"),
                         turns: int = Form(16), script_writer: str = Form("gemini"),
                         gemini_model: str = Form(GEMINI_DEFAULT),
-                        instructor_tts: str = Form("espeak"),
+                        instructor_tts: str = Form(""),
                         guest_tts: str = Form("piper"),
                         speed: float = Form(0.0), turn_gap: float = Form(0.0),
                         bookends: bool = Form(True),
@@ -3037,6 +3110,7 @@ async def make_dialogue(topic: str = Form(...), mode: str = Form("debate"),
     from realme.pipeline import casting
     from realme.adapters.base import AdapterUnavailable
     try:
+        instructor_tts = instructor_tts or profile.data["adapters"]["tts"]
         voices = casting.cast(instructor_tts, guest_tts,
                               speed=speed or None, profile=profile)
     except AdapterUnavailable as e:

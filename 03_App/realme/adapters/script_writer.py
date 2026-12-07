@@ -187,6 +187,23 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 DRAFT_PRICE_IN, DRAFT_PRICE_OUT = 0.75, 3.75
 
 
+#: Parts of a model id that mark a model made for something other than
+#: writing text: speech, images, music, transcription, robots, agents. Google
+#: lists them all under generateContent, so the method alone does not tell.
+#: Checked against whole hyphen-separated parts, so "tts" does not match a
+#: name that merely contains those letters.
+NOT_A_WRITER = ("tts", "image", "transcribe", "robotics", "computer-use",
+                "lyria", "nano-banana", "deep-research", "antigravity",
+                "embedding", "aqa", "imagen", "veo", "native-audio", "live")
+
+
+def writes_scripts(model_id: str) -> bool:
+    """Whether a model can draft narration: a text model, not a speech,
+    image, music or agent model that happens to answer generateContent."""
+    name = "-" + model_id.removeprefix("models/").lower() + "-"
+    return not any(f"-{p}-" in name for p in NOT_A_WRITER)
+
+
 def list_models(api_key: str | None = None) -> list[dict]:
     """
     What this key can actually call, asked of Google rather than remembered.

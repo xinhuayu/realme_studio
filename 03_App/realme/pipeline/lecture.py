@@ -7,6 +7,7 @@ reads and fixes the narration BEFORE anything is synthesized: the
 human-in-the-loop review step, and the main cost control.
 """
 from __future__ import annotations
+import hashlib
 import json
 from pathlib import Path
 from realme.adapters.base import QuotaExceeded
@@ -513,6 +514,11 @@ def _make_slide_videos(jobs: list[dict], seg_videos: list, ledger, *,
                 f.cancel()
             raise
 
+def voice_identity(tts) -> str:
+    """Use the audio cache fingerprint without exporting its private inputs."""
+    return hashlib.sha256(tts.voice_fingerprint().encode("utf-8")).hexdigest()
+
+
 def render(deck: Path, outdir: Path, manifest: Manifest, tts, *, layout="slide_only",
            width=1920, height=1080, fps=30, signalling="highlight",
            mode: str = "natural", pause_scale: float = 1.0,
@@ -530,6 +536,7 @@ def render(deck: Path, outdir: Path, manifest: Manifest, tts, *, layout="slide_o
     from realme.pipeline import inserts as INS
     INS.check_files(outdir)
     tts.preflight()
+    render_voice = voice_identity(tts)
 
     slide_pngs = slides_mod.slide_pages(work / "slides")
     if not slide_pngs:
@@ -903,19 +910,6 @@ def render(deck: Path, outdir: Path, manifest: Manifest, tts, *, layout="slide_o
     # A draft render must not land on top of a finished one: both would be
     # <project>.mp4, so `suffix` gives the draft its own name.
     name = manifest.project_id + suffix
-    # What this render was made of, so inserted videos can be added or taken
-    # out later by re-joining these files, without rendering anything again.
-    _record_assembly(work, {
-        "name": name, "seg_videos": [str(v) for v in seg_videos],
-        "width": width, "height": height, "fps": fps, "layout": layout,
-        "signalling": signalling,
-        "voice": getattr(tts, "name", tts.__class__.__name__),
-        "is_draft": not getattr(tts, "is_voice_clone", False),
-        # The script AS RENDERED, measured durations and all. The script
-        # file is shared by every render (a draft re-measures it) and is
-        # edited afterwards; re-joining must use the timings of the videos
-        # being joined, and must be able to tell that the script moved on.
-        "manifest": json.loads(manifest.model_dump_json())})
     master, srt, vtt, ch, report, placed = _join_master(
         outdir, manifest, seg_videos, name, width=width, height=height,
         fps=fps, log=log)
@@ -1019,6 +1013,14 @@ def render(deck: Path, outdir: Path, manifest: Manifest, tts, *, layout="slide_o
     _write_cut_list(outdir, name, manifest, master, placed, width=width,
                     height=height, fps=fps, layout=layout,
                     signalling=signalling, voice=report.get("voice", ""))
+    # Publish the assembly only after the master and cut list are written.
+    # Keep the measured script for re-joining and partial re-recording.
+    _record_assembly(work, {
+        "name": name, "seg_videos": [str(v) for v in seg_videos],
+        "width": width, "height": height, "fps": fps, "layout": layout,
+        "signalling": signalling, "voice": report["voice"],
+        "voice_identity": render_voice, "is_draft": report["is_draft"],
+        "manifest": json.loads(manifest.model_dump_json())})
     log(report["verdict"])
     return {"master": master, "srt": srt, "vtt": vtt, "chapters": ch, "report": report}
 
@@ -1304,6 +1306,12 @@ def verify(master: Path, manifest: Manifest, extra_s: float = 0.0) -> dict:
     info = probe(master)
     kinds = [s["codec_type"] for s in info["streams"]]
     actual = float(info["format"]["duration"])
+    size = int(info["format"]["size"])
+    bitrate = info["format"].get("bit_rate")
+    # Container bitrate can be absent. In that case, bytes and duration
+    # still establish a positive average without assuming a quality floor.
+    positive_bitrate = (bitrate in (None, "", "N/A")
+                        or (str(bitrate).isdecimal() and int(bitrate) > 0))
     expected = manifest.total_measured_s()
     if expected is not None:
         expected += extra_s
@@ -1313,7 +1321,7 @@ def verify(master: Path, manifest: Manifest, extra_s: float = 0.0) -> dict:
         "has_audio_stream": "audio" in kinds,
         "has_subtitle_stream": "subtitle" in kinds,
         "duration_matches_script": expected is not None and abs(drift) < 1.0,
-        "nonzero_bitrate": int(info["format"].get("bit_rate", 0)) > 100_000,
+        "nonzero_bitrate": actual > 0 and size > 0 and positive_bitrate,
         "script_is_real": manifest.script_source != "placeholder",
     }
     hard = {k: v for k, v in checks.items() if k != "script_is_real"}
@@ -1321,7 +1329,7 @@ def verify(master: Path, manifest: Manifest, extra_s: float = 0.0) -> dict:
         "file": str(master), "actual_duration_s": round(actual, 2),
         "expected_duration_s": round(expected, 2) if expected else None,
         "drift_s": round(drift, 3),
-        "size_mb": round(int(info["format"]["size"]) / 1e6, 2),
+        "size_mb": round(size / 1e6, 2),
         "streams": kinds, "script_source": manifest.script_source, "checks": checks,
         "verdict": ("PASS" if all(checks.values())
                     else "PASS (placeholder content)" if all(hard.values())

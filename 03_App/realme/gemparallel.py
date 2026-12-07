@@ -55,11 +55,11 @@ def per_level_default(level: int) -> int:
 
 
 def estimate(levels, per_level=None, model: str = "") -> dict:
-    from realme.adapters.tts_gemini import PRICE_PER_MTOK, TOKENS_PER_SECOND
+    from realme.adapters.tts_gemini import price_per_mtok, TOKENS_PER_SECOND
     n = sum(per_level or per_level_default(l) for l in levels)
     words = sum(len(s.split()) for s in SENTENCES) / len(SENTENCES)
     audio_s = n * words / 2.5
-    usd = audio_s * TOKENS_PER_SECOND / 1e6 * PRICE_PER_MTOK.get(model, 9.0)
+    usd = audio_s * TOKENS_PER_SECOND / 1e6 * price_per_mtok(model)
     return {"requests": n, "audio_s": round(audio_s), "usd": round(usd, 3)}
 
 

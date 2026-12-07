@@ -115,17 +115,6 @@ def pace_for(stance: str) -> float:
     return PACE.get(stance, 1.0)
 
 
-def prompt_vocabulary() -> str:
-    """
-    The stance list as the script writer should be told it.
-
-    Generated from the vocabulary rather than typed into the prompt, so the
-    prompt cannot list a stance the code does not handle.
-    """
-    lines = [f"  {s}: {MEANING[s]}" for s in STANCES]
-    return ("Label every turn with exactly one stance from this list, using "
-            "the word as written:\n" + "\n".join(lines))
-
 
 def _check_tables() -> None:
     """The three tables must describe the same vocabulary.

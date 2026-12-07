@@ -36,9 +36,15 @@ SUITES = ("t_tau", "t_pace", "t_migrate", "t_setup", "t_locate", "t_encoding",
 
 def run(name: str, script: Path, out) -> dict:
     t0 = time.perf_counter()
+    # The suites print what they check, symbols included (a minus sign,
+    # an equation). Read here as UTF-8, so they must write UTF-8: through a
+    # pipe Python would otherwise use the Windows code page and crash on
+    # the first such character.
+    import os
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
     proc = subprocess.Popen([sys.executable, str(script)], cwd=str(APP),
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, encoding="utf-8", errors="replace")
+                            text=True, encoding="utf-8", errors="replace", env=env)
     fails = []
     for line in proc.stdout:
         out.write(line)
@@ -62,6 +68,13 @@ def main(argv=None) -> int:
               f"verify_tree, {', '.join(SUITES)}", file=sys.stderr)
         return 2
     out = sys.stderr if as_json else sys.stdout
+    # And this runner's own output, redirected to a log file, is in the
+    # Windows code page: a symbol a suite printed must not crash the run.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     plan = (["verify_tree"] if not names or "verify_tree" in names else []) + \
            [n for n in SUITES if not names or n in names]
     results = []

@@ -35,8 +35,6 @@ backend copy independently of direct access. Four-row work never crosses worker
 or matrix boundaries and uses two-row tails. Original GGUF/cache bytes stay
 unchanged. `cpp.py` patch 19 reproduces embedding header/CPP changes; rebuild
 all affected libraries because the internal TTSTransformer layout changes.
-See root `CPU_EMBEDDING_TILES_HANDOFF.md` and `CPU_FEATURES.json` for controls,
-portability, test records, and optional short timing/quality batches.
 
 ## Incremental CPU runtime controls and exact packed scales
 
@@ -47,9 +45,6 @@ packed scales. Scale expansion retains additional private memory and removes
 repeated half conversions; default off, no speed claim. Original GGUF/RMQ8PK1
 files stay unchanged. C API edits are reproducible patch 18 in `cpp.py`.
 Native checks now cover 2,880 tensor combinations plus sampler/RNG cases.
-See root `CPU_RUNTIME_HANDOFF.md`, `CPU_FEATURES.json`, and
-`03_App/check_cpu_matrix.py` for incremental/pair/factorial plans, portability,
-accuracy evidence and pending hardware checks. Full lectures remain deferred.
 
 **qwen3-tts.cpp** by predict-woo (https://github.com/predict-woo/qwen3-tts.cpp,
 MIT) runs Qwen3-TTS voice cloning in C++ on the **GGML** tensor library

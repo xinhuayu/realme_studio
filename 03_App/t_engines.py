@@ -246,6 +246,23 @@ def main() -> int:
     check("qwen3cpp" not in S._TTS_CACHE,
           "and the broken adapter is not left in the cache for a render to find")
 
+    print("\n`realme engine status` reports the local voice lectures use")
+    import io, contextlib
+    from realme.cli import main as cli_main
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            rc = cli_main(["engine", "status"])
+        except SystemExit as e:
+            rc = e.code
+    said = out.getvalue()
+    check("local voice :" in said and "realme-rev-qwen3-tts" in said,
+          "it names realme-rev-qwen3-tts", said[:300])
+    check("previous    :" in said, "and the previous engine, as the model maker")
+    check("Not installed." not in said and "--from" not in said,
+          "and no longer judges the retired Python engine", said[-300:])
+    check(rc in (0, 1, None), "and it finishes", str(rc))
+
     print()
     print("all good" if not FAILS else f"{FAILS} FAILED")
     return 1 if FAILS else 0

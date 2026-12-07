@@ -27,15 +27,18 @@ missed, failed on, or found hurried, the loop records the ordinary way, so
 a failure here costs time, never takes.
 
     REALME_RECORD_WORKERS   1 turns it off; 2-8 asks for that many at once.
-                            Unset: for the local clone, as many engines as
-                            the cores and memory allow; for Gemini, what
+                            Unset: one engine for the local clone
+                            (realme-rev-qwen3-tts; the previous engine,
+                            as many as the cores and memory allow); for
+                            Gemini, what
                             `realme gemini-parallel` measured, or 2.
     REALME_RECORD_BATCH     the local clone only: sentences recorded together
                             in one pass of one engine (1-16). Its two models
                             spend their time reading their weights, once per
                             step; a pass of several sentences reads them once
                             for all. Unset: what `realme bench-batch`
-                            measured on this computer, or 1 (off).
+                            measured on this computer, else 16 with 32 GB
+                            of memory or more and 8 below that.
     REALME_RECORD_STREAM    with passes, on an engine that can: 0 records in
                             fixed passes instead of a stream whose places are
                             refilled as sentences finish.

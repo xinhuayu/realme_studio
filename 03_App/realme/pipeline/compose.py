@@ -12,18 +12,6 @@ V_ARGS = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
 A_ARGS = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 
 
-def pad_audio(src: Path, dst: Path, tail_s: float) -> Path:
-    """Append the inter-slide breath pause to the audio itself, so audio and
-    video always describe the same duration. No drift is possible."""
-    dst = Path(dst); dst.parent.mkdir(parents=True, exist_ok=True)
-    if tail_s <= 0:
-        run([require("ffmpeg"), "-y", "-i", str(src), "-c", "copy", str(dst)], "copy audio")
-    else:
-        run([require("ffmpeg"), "-y", "-i", str(src),
-             "-af", f"apad=pad_dur={tail_s}", "-c:a", "pcm_s16le", str(dst)],
-            f"pad audio +{tail_s}s")
-    return dst
-
 
 def slide_rect(slide_png: Path, width: int, height: int) -> tuple[int, int, int, int]:
     """

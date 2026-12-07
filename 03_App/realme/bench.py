@@ -37,8 +37,8 @@ from realme.core.media import duration_of
 
 # Deliberately your subject matter: terms whose pronunciation you care about,
 # and sentence lengths typical of narration rather than a demo one-liner.
-# `qwen3cpp` is the in-process C API binding, not the CLI. The CLI is available
-# as `qwen3cpp-cli` if you want to measure what process-per-utterance costs.
+# Any engine name in the registry can be timed: realme-rev-qwen3-tts (the local
+# voice), piper, and the previous qwen3cpp / qwen3cpp-cli builds.
 DEFAULT_SCRIPT = [
     "Confounding is not a property of the data. It is a property of the "
     "question you are asking of the data.",
@@ -532,17 +532,6 @@ def run_engine(name: str, script: list[str], outdir: Path,
         res.detail = res.detail or "no utterances succeeded"
     return res
 
-
-def compare_voices(a: EngineResult, b: EngineResult) -> dict | None:
-    """How alike do the two engines sound? Speed is only half the question."""
-    if not (a.ok and b.ok and a.utterances and b.utterances):
-        return None
-    try:
-        from realme.enrollment.voice import acoustic_signature, compare_signatures
-        return compare_signatures(acoustic_signature(a.utterances[0].path),
-                                  acoustic_signature(b.utterances[0].path))
-    except Exception:
-        return None
 
 
 def report(results: list[EngineResult], outdir: Path,

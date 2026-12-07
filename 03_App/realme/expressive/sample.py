@@ -52,10 +52,3 @@ def words(text: str) -> int:
     return len([w for w in text.split() if any(c.isalnum() for c in w)])
 
 
-def flattened() -> list[tuple[str, str, str]]:
-    """The same exchange with every stance neutral: the control arm.
-
-    The words are identical, so anything that differs between the two arms is
-    the pacing and not the script.
-    """
-    return [(spk, "neutral", text) for spk, _, text in EXCHANGE]

@@ -35,11 +35,6 @@ DIVIDER_WORDS = 12
 #: is where this sits.
 DENSE_WORDS = 80
 
-#: A figure slide gets at least the ordinary band however little text it has,
-#: because the words have to come from the instructor: the picture does not
-#: read itself.
-FIGURE_MIN_SHARE = 1.0
-
 
 #: Where the ordinary band starts, as a fraction of the setting's band, for
 #: the LIGHTEST ordinary slide. A slide with fifteen words of bullets is not a

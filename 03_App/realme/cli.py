@@ -131,9 +131,9 @@ def _warn_if_update_pending() -> None:
 # Voice tuning flags, accepted ANYWHERE on the command line.
 #
 # These are declared on the top-level parser, which in argparse means they must
-# appear before the subcommand: `realme --vc-tau 0.15 bench …`. After it --
-# `realme bench --engines … --vc-tau 0.15` -- argparse would report
-# `unrecognized arguments: --vc-tau 0.15`.
+# appear before the subcommand: `realme --piper-speed 0.9 bench …`. After it --
+# `realme bench --engines … --piper-speed 0.9` -- argparse would report
+# `unrecognized arguments: --piper-speed 0.9`.
 #
 # argparse has no clean way to accept an option in both positions -- `parents=`
 # on the subparsers makes the subparser's own default overwrite the value given
@@ -143,9 +143,6 @@ def _warn_if_update_pending() -> None:
 TUNING_FLAGS = {
     "--piper-voice": ("REALME_PIPER_VOICE", None),
     "--piper-speed": ("REALME_PIPER_SPEED", "float"),
-    "--vc-topk": ("REALME_VC_TOPK", "int"),
-    "--vc-tau": ("REALME_VC_TAU", "float"),
-    "--vc-polish": ("REALME_VC_POLISH", ("off", "light", "steady", "tight")),
     "--tts-temperature": ("REALME_TTS_TEMPERATURE", "float"),
     "--tts-top-k": ("REALME_TTS_TOP_K", "int"),
     "--tts-top-p": ("REALME_TTS_TOP_P", "float"),
@@ -416,7 +413,7 @@ def _voice_gemini(a) -> int:
 
 def _take_tuning_flags(argv: list[str]) -> list[str]:
     """Strip the tuning flags out of argv into the environment. Exit with an
-    error on a value that is not usable, e.g. `--vc-tau banana`."""
+    error on a value that is not usable, e.g. `--piper-speed banana`."""
     out, i = [], 0
     while i < len(argv):
         token = argv[i]
@@ -618,21 +615,9 @@ def _main(argv=None):
                    default=None,
                    help="qwen3cpp repetition penalty. 1.05 is the default; it "
                         "guards the stutter-and-loop failure.")
-    p.add_argument("--vc-tau", type=float, default=None,
-                   help="OpenVoice flow temperature. 0.3 is the default; lower "
-                        "is cleaner and more deterministic, higher moves "
-                        "further toward your timbre and warbles more.")
-    p.add_argument("--vc-polish", default=None,
-                   choices=["off", "light", "steady", "tight"],
-                   help="Compression and headroom on converted audio "
-                        "(default: steady).")
-    p.add_argument("--vc-topk", type=int, default=None,
-                   help="Voice conversion smoothing: how many of your own "
-                        "frames are averaged into each output frame. 4 is the "
-                        "default; 1 keeps the most detail.")
     p.add_argument("--piper-speed", type=float, default=None,
                    help="Pace of the draft voice: 1.0 is its own, 0.9 is a "
-                        "tenth slower. Conversion keeps the pace it is given.")
+                        "tenth slower.")
     p.add_argument("--piper-voice", default=None,
                    help="Piper voice name, e.g. a voice fine-tuned on your own "
                         "corpus.")
@@ -693,7 +678,7 @@ def _main(argv=None):
                     help="For `pace`: which draft voice to calibrate "
                          "(default: the one in use). For `speed`: the voice "
                          "to set, as the Studio names it -- gemini-tts, "
-                         "qwen3cpp, piper:en_US-amy-medium")
+                         "realme-rev-qwen3-tts, piper:en_US-amy-medium")
     vo.add_argument("--percent", type=float, default=None,
                     help="For `speed`: how much faster (+) or slower (-) this "
                          "voice speaks everywhere, -30 to 30; 0 clears it. "
@@ -702,7 +687,7 @@ def _main(argv=None):
     vo.add_argument("--choice", choices=["gemini", "local", "none"],
                     help="For `choose`: whether RealMe speaks in a cloned voice "
                          "-- gemini (cloned at Google), local (the free "
-                         "qwen3cpp clone, from the RealMe developer) or none "
+                         "realme-rev-qwen3-tts clone) or none "
                          "(the free draft voices). Without it, asks.")
     vo.add_argument("--if-new", dest="if_new", action="store_true",
                     help="For `choose`: ask only on a new installation; an "
@@ -887,10 +872,9 @@ def _main(argv=None):
 
     bn = sub.add_parser("bench", help="Time the same script through two "
                                       "engines and compare the audio")
-    bn.add_argument("--engines", default="qwen3,qwen3cpp,piper",
-                    help="Comma-separated (default: qwen3,qwen3cpp,piper). "
-                         "qwen3cpp is in-process; qwen3cpp-cli is the "
-                         "subprocess version.")
+    bn.add_argument("--engines", default="realme-rev-qwen3-tts,piper",
+                    help="Comma-separated (default: realme-rev-qwen3-tts,piper). "
+                         "qwen3cpp, the previous local engine, also works.")
     bn.add_argument("--script", type=Path,
                     help="A text file, written as prose. Split into utterances "
                          "the same way `realme lecture` splits it.")
@@ -1037,7 +1021,7 @@ def _main(argv=None):
     na.add_argument("--tts", default=None,
                     help="Voice. Default: your profile's (gemini-tts unless "
                          "you chose otherwise). piper for a free draft, "
-                         "qwen3cpp for the optional local engine")
+                         "realme-rev-qwen3-tts for the free local clone")
     na.add_argument("--mode", default="natural",
                     choices=["natural", "sentence"],
                     help="How to split: 'natural' breaks at clauses, "
@@ -1268,7 +1252,8 @@ def _main(argv=None):
     mth = sub.add_parser("math", help="Inspect the spoken form of LaTeX")
     mth.add_argument("latex", nargs="?", help="A LaTeX expression")
     mth.add_argument("--pending", action="store_true", help="List unapproved entries")
-    mth.add_argument("--cache", type=Path, default=Path("./math_cache.json"))
+    mth.add_argument("--cache", type=Path, default=None,
+                     help="Default: math_cache.json in the data folder, as the renderer uses")
 
     lex = sub.add_parser("lexicon", help="Inspect, add to, or check the "
                                         "pronunciation lexicon")
@@ -1324,12 +1309,6 @@ def _main(argv=None):
         os.environ["REALME_PIPER_VOICE"] = a.piper_voice
     if getattr(a, "piper_speed", None):
         os.environ["REALME_PIPER_SPEED"] = str(a.piper_speed)
-    if getattr(a, "vc_topk", None):
-        os.environ["REALME_VC_TOPK"] = str(a.vc_topk)
-    if getattr(a, "vc_tau", None):
-        os.environ["REALME_VC_TAU"] = str(a.vc_tau)
-    if getattr(a, "vc_polish", None):
-        os.environ["REALME_VC_POLISH"] = a.vc_polish
 
     if a.cmd == "insert":
         from realme.pipeline import inserts as INS
@@ -1423,13 +1402,15 @@ def _main(argv=None):
         return 0
 
     if a.cmd == "models":
-        from realme.adapters.script_writer import list_models, DEFAULT_MODEL
+        from realme.adapters.script_writer import (list_models, DEFAULT_MODEL,
+                                                   writes_scripts)
         try:
             models = list_models()
         except RuntimeError as e:
             sys.exit(str(e))
         wanted = models if a.all else [
-            m for m in models if "generateContent" in m["methods"]]
+            m for m in models if "generateContent" in m["methods"]
+            and writes_scripts(m["id"])]
         current = getattr(a, "model", None) or DEFAULT_MODEL
         print(f"  {len(wanted)} model(s) this key can call"
               + ("" if a.all else " for writing a script") + ":\n")
@@ -2172,25 +2153,57 @@ def _main(argv=None):
                 print(f"              new installs would go to {tools_dir()}")
             else:
                 print(f"tools dir   : {tools_dir()}")
-            print(f"engine home : {st['home']}")
-            print(f"runtime     : {'ok' if st['runtime_works'] else 'missing'}"
-                  f"  {st['runtime']}")
-            print(f"model       : {'ok' if st['model_present'] else 'missing'}"
-                  f"  {st['model']}")
+            # The local voice lectures use: realme-rev-qwen3-tts.
+            from realme.enrollment.choice import local_clone_installed
+            from realme.engines import rev
+            rev_ok = local_clone_installed()
+            rhome = rev.engine_home()
+            if rev_ok:
+                sel = rev.selection(rhome)
+                lib = rev.library_folder(rhome)
+                from realme.engines.rev_build import library_directory
+                own = (lib == library_directory(rhome))
+                print(f"local voice : ok  {rev.NAME}")
+                print(f"  engine    : {lib}"
+                      + ("" if own else "  (the previous engine's portable "
+                         "build; `realme engine rev` builds its own)"))
+                print(f"  models    : {sel['models']}")
+                print(f"  threads   : {sel['threads']} ({sel['threads_from']}), "
+                      f"predictor steps {sel['cp_steps']}")
+                from realme.engines.cpp import _rev_pass_line
+                for ln in _rev_pass_line():
+                    label, sep, rest = ln.partition(" : ")
+                    print(f"  {label.strip():<9} : {rest}" if sep and
+                          not ln.startswith(" ") else f"  {ln}")
+            else:
+                print(f"local voice : missing  {rev.NAME} (optional: "
+                      f"00_Windows\\3_Get_Voice_Engine.bat, or "
+                      f"`realme engine install clone`)")
+            from realme.engines.cpp import cpp_home
+            ch = cpp_home()
+            built = any((ch / "build" / n).is_file()
+                        for n in ("qwen3tts.dll", "libqwen3tts.so"))
+            print(f"previous    : {'built' if built else 'not built'}  "
+                  f"qwen3cpp, which makes the model files ({ch})")
             d = st["draft"]
             print(f"draft voice : {'ok' if d['ready'] else 'missing'}"
                   f"  {d['voice']}"
                   + ("" if d["ready"] else
                      f"  (piper-tts {'ok' if d['code'] else 'missing'},"
                      f" voice {'ok' if d['voice_present'] else 'missing'})"))
-            if st["ready"]:
-                print("\nReady.")
+            if st["runtime_present"] or st["model_present"]:
+                # The retired Python engine (qwen3): shown only where some of
+                # it is still on disk, as space `6_Free_Disk_Space.bat` frees.
+                print(f"python qwen3: present, not used  {st['home']}")
+            if d["ready"]:
+                print("\nReady." + ("" if rev_ok else
+                      " (draft voices; the free local clone is not built here)"))
                 return 0
             # Show why, not just that. The install runs in a window that
             # closes, so print the tail of its log here.
             from realme.core.env import data_home
             logfile = data_home() / "engine-install.log"
-            print("\nNot installed.")
+            print("\nThe draft voices are not installed.")
             if logfile.is_file():
                 lines = logfile.read_text(encoding="utf-8",
                                           errors="ignore").splitlines()
@@ -2205,7 +2218,7 @@ def _main(argv=None):
                         print(f"  {ln}")
             else:
                 print("  No install has been attempted yet.")
-            print("\nRun:  realme engine install --from \"<your old folder>\"")
+            print("\nRun:  realme engine install draft")
             return 1
         if a.action == "rev":
             # RealMe's own local voice, from this Studio's engine source.
@@ -2891,10 +2904,14 @@ def _main(argv=None):
         # factory would not show up here.
         from realme.adapters.factory import build as _build
         print("Voices (built the way a render builds them):")
-        for nm in REGISTRY:
+        # The engines RealMe sets up, asked the cheap question, as the Studio
+        # does: preflight() IS the 2 GB model load for a local engine, and two
+        # native engines loaded in one process conflict on Windows.
+        from realme.adapters.tts import DEVELOPED as _DEV
+        for nm in _DEV:
             try:
                 eng = _build(nm, quiet=True)   # the column below says it
-                eng.preflight()
+                eng.check()
                 clip = getattr(eng, "reference_wav", None)
                 how = (f"cloning from {Path(clip).name}" if clip
                        else "own voice" if not getattr(eng, "is_voice_clone", False)
@@ -3094,7 +3111,8 @@ def _main(argv=None):
 
     if a.cmd == "math":
         from realme.text.mathspeech import MathSpeech
-        ms = MathSpeech(cache_path=a.cache)
+        from realme.core.env import data_home as _dh
+        ms = MathSpeech(cache_path=a.cache or (_dh() / "math_cache.json"))
         if a.pending:
             for e in ms.pending():
                 print(f"{e['latex']}\n  -> {e['spoken']}\n")

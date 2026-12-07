@@ -595,7 +595,19 @@ def main() -> int:
                   "realme setup says the pass size and where it comes from, the vocoder, "
                   "and that measuring is optional", adv)
             bi.write_text('{"gpu": "off", "vocoder2": true}', encoding="utf-8")
-            res = c.post("/api/local-clone/measure")
+            # The route asks first whether realme-rev-qwen3-tts is installed;
+            # point it at an empty folder so this computer's own engine does
+            # not answer for the test's engine without passes.
+            import tempfile as _tf
+            _rev_was = os.environ.get("REALME_REV_HOME")
+            os.environ["REALME_REV_HOME"] = _tf.mkdtemp()
+            try:
+                res = c.post("/api/local-clone/measure")
+            finally:
+                if _rev_was is None:
+                    os.environ.pop("REALME_REV_HOME", None)
+                else:
+                    os.environ["REALME_REV_HOME"] = _rev_was
             check(res.status_code == 409 and "nothing to measure" in res.json()["detail"],
                   "an engine without passes has nothing to measure, and says so")
             from realme.app.jobs import Job

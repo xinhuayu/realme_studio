@@ -52,6 +52,17 @@ def main():
                 'QWEN3_TTS_Q8_SHARE', 'REALME_TAKE_CHECK'):
         assert f'"{key}"' in server[server.index('ENGINE_KEYS = ('):server.index('MEASURING: dict')], \
             f'Automatic defaults clears {key}'
+    # Twin Setup says which engine settings reach the local voice: the ones
+    # cpu_settings sets on every call, and the previous engine's own, do not.
+    from realme.app.server import rev_ignores, ENGINE_KEYS, PREVIOUS_ONLY
+    ignored = rev_ignores()
+    assert set(cpu_settings(6)) & set(ENGINE_KEYS) <= ignored, 'cpu_settings overrides these'
+    assert PREVIOUS_ONLY <= ignored and PREVIOUS_ONLY <= set(ENGINE_KEYS)
+    for key in ('REALME_RECORD_BATCH', 'REALME_RECORD_STREAM', 'REALME_ENGINE_THREADS',
+                'QWEN3_TTS_VOCODER_Q8', 'REALME_TAKE_CHECK'):
+        assert key not in ignored, f'{key} reaches the local voice'
+    ui = (ROOT/'03_App/realme/app/ui.html').read_text(encoding='utf-8')
+    assert 'shell_ignored' in ui and 'kept_ignored' in ui, 'the page names them apart'
     s12 = cpu_settings(6, cp_steps=12)
     assert s12['QWEN3_TTS_CP_STEPS'] == '12' and s12['QWEN3_TTS_CP_FILL'] == 'mean'
 
@@ -264,6 +275,28 @@ def main():
     bat = (ROOT/'00_Windows/_Rebuild_Voice_Engine.bat').read_bytes().decode('utf-8')
     assert '-m realme engine rev' in bat and 'Run.py' not in bat and '\r\n' in bat
     assert '-m realme engine cpp --cpp-action !MODE!' in bat, 'the free clone stays rebuildable'
+
+    # REALME_ENGINE_THREADS wins over the count saved in local/active.json,
+    # and is never written into it.
+    with tempfile.TemporaryDirectory() as directory:
+        home, models = tree(directory)
+        had = os.environ.pop('REALME_ENGINE_THREADS', None)
+        try:
+            configure(home, threads=6, models=models)
+            s = selection(home)
+            assert (s['threads'], s['threads_from']) == (6, 'local/active.json'), s
+            os.environ['REALME_ENGINE_THREADS'] = '3'
+            s = selection(home)
+            assert (s['threads'], s['threads_from']) == (3, 'REALME_ENGINE_THREADS'), s
+            configure(home, cp_steps=12)
+            saved = json.loads((home/'local/active.json').read_text(encoding='utf-8'))
+            assert saved['threads'] == 6, f'the variable was written into the file: {saved}'
+            os.environ['REALME_ENGINE_THREADS'] = 'many'
+            assert selection(home)['threads'] == 6, 'a bad value is ignored'
+        finally:
+            os.environ.pop('REALME_ENGINE_THREADS', None)
+            if had is not None:
+                os.environ['REALME_ENGINE_THREADS'] = had
     print('PASS: realme-rev-qwen3-tts settings, model folder, take identity and Studio build')
 
 

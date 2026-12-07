@@ -84,26 +84,6 @@ def write_srt(segments, out: Path, inserts=None) -> Path:
     return out
 
 
-def shift_srt(src: Path, out: Path, by: float) -> Path:
-    """Copy a caption file with every time moved later by `by` seconds.
-
-    Captions are timed against the narration, which starts at zero. A video
-    holds a lead-in before the first word, so the same file sitting beside the
-    video is early by exactly that lead-in (0.6 s). A lecture already
-    accounts for this when it builds its cues;
-    anything that narrates first and muxes afterwards has to shift the file.
-    """
-    src, out = Path(src), Path(out)
-    lines = []
-    for line in src.read_text(encoding="utf-8").splitlines():
-        if "-->" in line:
-            a, _, b = line.partition("-->")
-            lines.append(f"{_ts(_secs(a) + by)} --> {_ts(_secs(b) + by)}")
-        else:
-            lines.append(line)
-    out.write_text("\n".join(lines), encoding="utf-8")
-    return out
-
 
 def _secs(stamp: str) -> float:
     h, m, s = stamp.strip().replace(",", ".").split(":")

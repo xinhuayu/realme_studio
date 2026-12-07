@@ -279,20 +279,16 @@ label.inline select{min-width:0;max-width:300px}
     <div class="projbar hidden" id="projbar">
       <div><span class="pb-label">Lecture</span> <b id="pb-name"></b>
         <span class="hint" id="pb-meta"></span></div>
-      <button class="ghost" onclick="leaveEditor()">Switch lecture</button>
+      <button class="ghost" onclick="leaveEditor(this)">Switch lecture</button>
     </div>
     <div class="panel startpane" id="start-draft">
       <h2>New lecture: draft the narration from a deck</h2>
       <p class="note" id="draft-keynote" style="margin:0" hidden></p>
-      <p class="hint">Nothing is synthesized in this step, so it costs one cheap model call.
-        The two context boxes matter more than the model you pick — they are what makes the
-        script sound like you rather than like a textbook.</p>
+      <p class="hint">One cheap model call, nothing spoken. The two context boxes shape the script more than the model does.</p>
       <label>Slide deck (PDF)
         <input type="file" id="deck" accept=".pdf,.pptx,.ppt,.odp">
       </label>
-      <p class="hint">Save your slides as a PDF first — PowerPoint: <b>File → Save As → PDF</b>.
-        A .pptx works only if LibreOffice is installed (then its speaker notes are used);
-        otherwise upload the PDF version.</p>
+      <p class="hint">Upload a PDF (PowerPoint: <b>File → Save As → PDF</b>). A .pptx needs LibreOffice.</p>
       <label>Course context
         <textarea id="ctx" rows="2" placeholder="PUBH 6002, second-year MPH. They know DAGs but not IPTW. Week 4 of 14."></textarea>
       </label>
@@ -312,49 +308,23 @@ label.inline select{min-width:0;max-width:300px}
           <option value="150">Full — most slides 160–200 words</option>
         </select></label>
       </div>
-      <p class="hint">Where an <em>ordinary</em> slide should land. A section
-        divider or title slide should get far less — ten or twenty words is a
-        finished title slide — and a dense slide may run to the ceiling
-        (160 / 256 / 350 words).</p>
-      <p class="hint">Logos and template art are found in the deck and the model
-        is told to pass over them — a mark that repeats in the same spot on most
-        pages, or a small one out at the edge, is branding rather than content.
-        Without that it writes a sentence about the magnifying glass. Real
-        figures, charts and diagrams are still narrated, and a section divider
-        carrying nothing but a logo is not mistaken for content.</p>
-      <p class="hint">Each slide then gets its own band, measured from the
-        slide: a section divider is owed nothing, a simple one-claim slide
-        finishes comfortably under a hundred words, a dense table or derivation
-        is owed more than the setting's middle, and a full-page figure is owed
-        real narration however little text it carries — the picture does not
-        read itself.</p>
-      <p class="hint">The draft is measured against those bands, not just asked
-        for them, because a model settles at about a hundred words a slide
-        whatever you request. Slides that came in under <em>their own</em> band
-        are sent back once with their words shown to them — asked for the step
-        that was skipped or the number never read out, never for padding, and a
-        rewrite that came back no longer is discarded. The log says which slides
-        moved and what each was owed.</p>
+      <p class="hint">For an ordinary slide. Title slides get far less; dense ones up to 160 / 256 / 350 words.</p>
+      <p class="hint">Logos and template art are skipped; figures and charts are narrated.</p>
+      <p class="hint">Each slide's length follows what is on it: dividers little, dense tables and full-page figures more.</p>
+      <p class="hint">Slides that come in short are rewritten once, never padded; the log says which.</p>
       <p class="hint" id="gmodel-note">checking which models your key can call…</p>
       <div class="actions"><button class="act" id="btn-script" onclick="draftScript()">Draft narration</button></div>
     </div>
 
     <div class="panel startpane" id="start-import">
       <h2>New lecture with your own notes</h2>
-      <p class="hint">Already written the narration? Import it instead of having a
-        model write it — no API key needed, nothing rewritten. One text file for
-        the whole deck, with a line marking each slide:</p>
+      <p class="hint">Already have narration? Import it: no key, nothing rewritten. One text file, a heading per slide:</p>
       <pre class="hint" style="white-space:pre-wrap">[[slide 1: Why confounding is structural]]
 Confounding is not a statistical problem that appears at the analysis stage…
 
 [[slide 2]]
 Consider a cohort where 15.3 percent received the intervention…</pre>
-      <p class="hint"><code>## Slide 1</code> and <code>## Slide 1 - Title</code>
-        work too. Slide numbers must run 1…N with none skipped or repeated: a
-        script that does not is refused rather than mapped onto the wrong
-        slides. A lecture's own narration file works as well, and keeps its cue
-        words, pace and pauses: <code>_work\manifest.json</code> in the
-        lecture's folder, or <code>record\script.json</code> in its .zip.</p>
+      <p class="hint"><code>## Slide 1</code> or <code>## Slide 1 - Title</code> also work; numbers must run 1…N. A lecture's <code>_work\manifest.json</code> (or <code>record\script.json</code> in its .zip) works too, cue words and pauses kept.</p>
       <label>Slide deck (PDF; a .pptx needs LibreOffice)
         <input type="file" id="ideck" accept=".pdf,.pptx,.ppt,.odp">
       </label>
@@ -366,16 +336,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel startpane" id="start-open">
       <h2>Open a lecture to read, edit or re-record it</h2>
-      <p class="hint">The notes you already approved are saved with the project.
-        Reopen it to read them, edit them, or record the whole thing again —
-        after changing the voice, the pause scale, the layout, or nothing at
-        all. No model call, and no need to import anything: re-rendering reads
-        the script that is already there.</p>
-      <p class="hint">Speech whose words, voice and pace have not changed is
-        reused from what was already recorded, so a re-record is usually a few minutes rather
-        than the original hour. <b>Record every sentence again</b> ignores
-        that and speaks the whole lecture from scratch — the way to get a
-        different take from the same words.</p>
+      <p class="hint">Approved notes are saved with the project: reopen to edit or re-record, with no model call.</p>
+      <p class="hint">Unchanged sentences are reused, so a re-record takes minutes. <b>Record every sentence again</b> starts from scratch.</p>
       <div class="row">
         <label>Project<select id="opproj"></select></label>
       </div>
@@ -385,19 +347,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
       <p class="hint" id="op-out" role="status" aria-live="polite"></p>
       <!-- Keeping a lecture: its .zip, a slim copy, or nothing at all. -->
       <h3 style="margin-top:18px">Keep, download or remove</h3>
-      <p class="hint">When a lecture is finished, <b>Keep only the video and
-        text files</b> deletes the recording of every sentence and the video of
-        every slide, which together are usually larger than the video itself.
-        It keeps the narration, every sentence's timing and where each slide
-        starts and ends. Editing the lecture afterwards records <b>only the
-        slides you change</b> (every sentence on them) and takes the others from
-        the video. Until then, fixing one sentence records one sentence.</p>
-      <p class="hint"><b>Download everything</b> puts the video, captions,
-        timing, narration and deck in one .zip — to keep, to move to another
-        computer, or to remove the lecture here and bring it back later.
-        <b>Download the narration</b> saves the narration as last saved, one
-        <code>[[slide N: Title]]</code> section per slide — the notes format
-        <i>New with my notes</i> reads.</p>
+      <p class="hint"><b>Keep only the video and text files</b> deletes the per-sentence audio and slide videos to save space; later edits re-record whole slides.</p>
+      <p class="hint"><b>Download everything</b>: video, captions, timing, narration and deck in one .zip. <b>Download the narration</b>: a notes file <i>New with my notes</i> reads.</p>
       <div class="actions">
         <button class="ghost" onclick="keepAction('compact')">Keep only the video and text files</button>
         <button class="ghost" onclick="keepAction('bundle')">Download everything (.zip)</button>
@@ -412,13 +363,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel startpane" id="start-revise">
       <h2>Revise a lecture with a new version of its deck</h2>
-      <p class="hint">Changed a figure, corrected a definition, inserted two slides?
-        Upload the new deck against the project you rendered before. Slides are
-        matched by what they SAY — not by position, and not by pixels — so
-        re-exporting the deck with a different theme moves no notes, and
-        inserting one slide at the front does not make the other forty count as
-        new. Narration and cue words follow their slide, and each one is marked
-        in the editor below as new, edited, moved or unchanged.</p>
+      <p class="hint">Upload the new deck against an earlier project. Slides are matched by their text, so notes follow their slide, marked new, edited, moved or unchanged.</p>
       <div class="row">
         <label>Project<select id="rvproj"></select></label>
         <label>New version of the deck (PDF)<input type="file" id="rvdeck" accept=".pdf,.pptx,.ppt,.odp"></label>
@@ -440,31 +385,17 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
           <button class="ghost" id="btn-discard" onclick="discardRevision()">Discard this revision</button>
         </div>
       </div>
-      <p class="hint">Every edit here is free; every word below this point costs money and
-        minutes. Fix acronyms, cut padding, add the aside you always make in class.</p>
-      <p class="hint">After a revision each slide is marked, and the tick decides
-        what is actually remade. A slide flagged as changed because a logo moved
-        or a theme changed is one tick away from reusing its existing frame and
-        audio — untick it and that slide costs nothing. A slide you really did
-        edit should stay ticked.</p>
-      <p class="hint">Cue words are proposed with the notes and are yours to change.
-        Each one must appear both on the slide and in that slide's narration —
-        the render says so if one does not, rather than quietly showing nothing.</p>
+      <p class="hint">Edits here are free; recording costs money and minutes. Fix acronyms and padding first.</p>
+      <p class="hint">Only ticked slides are remade. Untick one flagged only for a moved logo or new theme.</p>
+      <p class="hint">Each cue word must appear on the slide and in its narration.</p>
       <div class="panel hidden" id="addbar" style="margin:0 0 14px">
         <div class="actions">
           <button class="act" id="btn-additions" onclick="draftAdditions()">
             Draft notes for the new slides</button>
           <span class="hint" id="add-out" role="status" aria-live="polite"></span>
         </div>
-        <p class="hint">Only the slides marked NEW are written, and they are
-          written into this lecture: the model is shown the narration on either
-          side, so the new slide picks up where the one before it stopped
-          instead of opening as though the lecture had just begun.</p>
-        <p class="hint">Slides marked EDITED are left alone — a slide that
-          gained a bullet or lost a logo usually still reads correctly. Where
-          one does need a change, <b>✎ Update these notes</b> on that slide
-          asks for the smallest edit that fits the new slide and keeps the
-          rest of your wording. Read whatever comes back before you render.</p>
+        <p class="hint">Only NEW slides are written, following on from the slides around them.</p>
+        <p class="hint">EDITED slides are left alone; <b>✎ Update these notes</b> on a slide asks for the smallest fitting edit. Read it before you render.</p>
       </div>
       <div class="edgrid">
         <div class="slidenav" id="slidenav" role="navigation" aria-label="Slides"></div>
@@ -524,19 +455,12 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
   <div id="p-narrate" class="hidden">
     <div class="panel">
       <h2>Read a text aloud</h2>
-      <p class="hint">No deck, no script writer, no model call — text in, your voice
-        out. This is the loop for checking a pronunciation, hearing how a paragraph
-        lands, or testing a new reference clip. Blank lines separate paragraphs and
-        get a longer breath; <code>[[pause]]</code>, <code>[[slow]]</code> and
-        <code>[[emphasis]]…[[/emphasis]]</code> work exactly as they do in a lecture.</p>
+      <p class="hint">Text in, your voice out: for checking a pronunciation or a new reference clip. Blank lines are paragraph breaks; <code>[[pause]]</code>, <code>[[slow]]</code> and <code>[[emphasis]]…[[/emphasis]]</code> work as in a lecture.</p>
       <div class="mkbar" id="nmarks"></div>
       <label>Paste the text
         <textarea id="ntext" rows="9" placeholder="Only 15.3 percent of the cohort completed Pre-ETS services.&#10;&#10;That matters because the comparison group was not randomly assigned."></textarea>
       </label>
-      <p class="hint">Select words first and a delivery marker wraps them; with
-        nothing selected it applies from that point to the end of the paragraph.
-        Markers are instructions to the engine — they are never spoken, and they
-        do not appear in the captions.</p>
+      <p class="hint">A marker wraps the selected words, or runs to the end of the paragraph. Markers are never spoken or captioned.</p>
       <label>…or choose a file (.txt, .md, .docx)
         <input type="file" id="nfile" accept=".txt,.md,.docx">
       </label>
@@ -575,11 +499,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
           <option value="0">Audio only</option>
         </select></label>
       </div>
-      <p class="hint">Expression only affects the cloning engines — the draft voice
-        does not sample. Pace is deterministic: it is the right control for speed,
-        unlike expression, which changes speed only as a side effect. Pace here is
-        for this reading; a voice's own saved speed (Lecture tab, <i>Voice, timing
-        and recording options</i>) applies on top of it.</p>
+      <p class="hint">Expression affects cloned voices only. Use pace for speed; a voice's saved speed applies on top.</p>
       <div class="actions"><button class="act" id="btn-narr" onclick="makeNarration()">Read it aloud</button></div>
     </div>
     <div class="panel hidden" id="narr-out">
@@ -594,9 +514,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
   <div id="p-dialogue" class="hidden">
     <div class="panel">
       <h2>Podcast &amp; debate</h2>
-      <p class="hint">Two voices, rendered turn by turn — your clone for the instructor, any
-        other voice for the interlocutor. Debate mode over a paper you disagree with is the
-        one I'd try first: hearing your own argument answered tends to expose the weak link.</p>
+      <p class="hint">Two voices, turn by turn: your clone as instructor, any other voice as interlocutor. Debate mode suits a paper you disagree with.</p>
       <label>Topic or question
         <input id="topic" placeholder="Does target trial emulation actually solve immortal time bias?">
       </label>
@@ -639,11 +557,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
             <option value="0">Straight into the argument</option>
           </select></label>
       </div>
-      <p class="hint">The interlocutor list offers each draft voice separately —
-        Amy and Cori are female, Ryan male, and Cori is English rather than
-        American — so a debate against your own clone has two distinguishable
-        speakers, and you can pick how different you want them to sound. Your
-        name in Twin Setup is the one spoken in the greeting.</p>
+      <p class="hint">Amy and Cori are female, Ryan male, Cori British. The greeting uses your name from Twin Setup.</p>
       <div class="actions"><button class="act" id="btn-dlg" onclick="makeDialogue()">Generate</button></div>
     </div>
     <div class="panel hidden" id="dlg-out">
@@ -657,13 +571,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
   <div id="p-tools" class="hidden">
     <div class="panel">
       <h2>Insert a video into a lecture</h2>
-      <p class="hint">An animated explainer, a screen
-        recording, a short clip — played between two slides. The lecture
-        <b>remembers it</b>: every render puts it back in its place, so editing
-        the notes and rendering again does not lose it. It is fitted to the
-        lecture's size and frame rate once, its captions (an <code>.srt</code>
-        chosen with it) are carried into the lecture's, and it becomes a
-        chapter of its own.</p>
+      <p class="hint">A clip played between two slides. It keeps its place on every re-render, is fitted to the lecture and becomes its own chapter; an .srt chosen with it is merged into the captions.</p>
       <div class="row">
         <label>Lecture<select id="in-proj" onchange="loadInserts()"></select></label>
         <label>Plays after<select id="in-after"></select></label>
@@ -687,12 +595,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel">
       <h2>Split a video into parts</h2>
-      <p class="hint">A long lecture cut into sections, at exact slide
-        boundaries. Every render writes a cut list beside the video with each
-        slide's measured start time, so "begin part two at slide 21" is a
-        lookup rather than a hunt for the right frame. Only videos RealMe
-        rendered appear here; without that cut list there is nothing that says
-        where a slide begins.</p>
+      <p class="hint">Cuts a video RealMe rendered at exact slide boundaries.</p>
       <div class="row">
         <label>Video<select id="sp-video" onchange="loadSplitSlides()"></select></label>
         <label>Cutting<select id="sp-mode">
@@ -716,19 +619,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel">
       <h2>Join videos into one</h2>
-      <p class="hint">The other direction: several videos played end to end.
-        Where every input shares the same size, codec and frame rate — which is
-        true of parts cut from one lecture — they are joined without
-        re-encoding, so nothing is lost and it takes seconds. Where they
-        differ, they are re-encoded to match, because copying mismatched files
-        produces something that plays the first video and then goes black.</p>
-      <p class="hint">The inputs may come from different projects. Two sections
-        taken from two lectures become a <b>new lecture</b>: the narration, the
-        cue words and the slide images follow their video into the new order, a
-        deck is built from them, and the result opens in the Lecture tab where
-        you can fix a sentence and record it again. Captions are merged and
-        shifted to follow, and the joined video gets its own cut list, so it can
-        be split again.</p>
+      <p class="hint">Plays several videos end to end. Matching videos join in seconds without re-encoding; others are re-encoded to match.</p>
+      <p class="hint">Parts from different lectures become a <b>new lecture</b> you can edit and re-record in the Lecture tab.</p>
       <div class="row">
         <label>Add a video<select id="mg-pick"></select></label>
         <label>Name for the new lecture<input type="text" id="mg-name"
@@ -765,15 +657,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel">
       <h2>Pronunciations</h2>
-      <p class="hint">A term on the left, how it should sound on the right,
-        written in ordinary letters — <span class="mono">en-haynes</span>,
-        <span class="mono">why-oh-uh</span>. Every engine understands a
-        respelling, which is why it is the column that matters.</p>
-      <p class="hint"><b>Leave the pronunciation blank</b> to stop a term being
-        spelled out letter by letter without claiming to know how it sounds.
-        That is the right entry for something like NHANES, which the engine
-        already says correctly but the acronym speller would otherwise turn
-        into “N H A N E S”.</p>
+      <p class="hint">Term on the left, a plain-letter respelling on the right: <span class="mono">en-haynes</span>, <span class="mono">why-oh-uh</span>.</p>
+      <p class="hint"><b>Leave the pronunciation blank</b> to stop a term being spelled out letter by letter (NHANES, not “N H A N E S”).</p>
       <div class="row">
         <label style="flex:1">Term<input id="lx-term" placeholder="NHANES"></label>
         <label style="flex:2">Pronunciation<input id="lx-say"
@@ -1064,9 +949,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
   <div id="p-setup" class="hidden">
     <div class="panel">
       <h2>Twin setup</h2>
-      <p class="hint">Captured once, reused all term. Everything here stays in your data
-        folder on this computer; your recordings go to Google only if you create a
-        Gemini cloned voice below.</p>
+      <p class="hint">Set up once. Everything stays on this computer; recordings go to Google only for a Gemini voice.</p>
       <div class="row">
         <label>Display name<input id="pname"></label>
         <label>Voice for lectures<select id="ptts"></select></label>
@@ -1094,9 +977,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
         </div>
         <p class="hint" id="lc-note" role="status" aria-live="polite"></p>
       </div>
-      <p class="hint">The draft voice is a free stock voice: fast, not you. Use it to
-        settle the words, the pacing and the slide timing, then render for real in
-        your cloned voice, if you have one. Which draft voice is easier to work against is taste, so pick one.</p>
+      <p class="hint">A free stock voice for settling words and timing before recording in your own voice.</p>
       <label>Default course context<textarea id="pctx" rows="2"></textarea></label>
       <label>Default teaching-voice notes<textarea id="pstyle" rows="2"></textarea></label>
       <label>Spoken disclosure (say this in the first ten seconds)
@@ -1122,10 +1003,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel">
       <h3>Your voice</h3>
-      <p class="hint">Record 30–60 seconds of normal speech — read something you
-        would actually say in a lecture, not a word list. Quiet room, consistent
-        distance from the mic. This gets checked, polished once, and then every
-        lecture inherits the result.</p>
+      <p class="hint">30–60 seconds of your normal lecture speech, in a quiet room, at a steady distance from the mic.</p>
       <label>Reference recording<input type="file" id="vref" accept="audio/*"></label>
       <div id="vreport"></div>
       <label>What you read — the exact words, pasted or typed
@@ -1133,16 +1011,12 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
       <div class="actions"><button class="ghost" id="btn-vtext" onclick="saveTranscript()">Save the text</button>
         <span class="hint" id="vtext-out" role="status"></span></div>
       <div id="vpresets" class="hidden">
-        <p class="hint">Start from a preset, then adjust if you want to. Be
-          conservative — a clone trained on an over-processed reference sounds
-          processed in every lecture you make, and that cannot be undone later.</p>
+        <p class="hint">Start from a preset and go easy: an over-processed reference sounds processed in every lecture.</p>
         <div id="vplist"></div>
 
         <details id="vtune" style="margin-top:14px">
           <summary class="tunehead">Fine tuning — warmth, pitch, energy…</summary>
-          <p class="hint" style="margin-top:10px">Move a slider, press
-            <strong>Hear this</strong>. Ranges are deliberately narrow: these
-            shade your voice, they do not replace it.</p>
+          <p class="hint" style="margin-top:10px">Move a slider, then <strong>Hear this</strong>. Changes are deliberately small.</p>
           <div id="vsliders"></div>
           <div class="actions" style="margin-top:12px">
             <button class="mini" id="btn-hear" onclick="tunePreview()">▶ Hear this</button>
@@ -1150,11 +1024,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
             <button class="ghost" onclick="resetTune()">Reset</button>
             <span class="hint" id="vtunemsg"></span>
           </div>
-          <p class="hint" style="margin-top:8px">Adjust, hear, adjust again.
-            Nothing is committed until you press <strong>Save this
-            voice</strong> below — and <strong>Original</strong> plays your
-            untouched recording, the reference for whether a change
-            helped.</p>
+          <p class="hint" style="margin-top:8px">Nothing is kept until <strong>Save this voice</strong>; <strong>Original</strong> plays your untouched recording.</p>
         </details>
 
         <div id="vplaying" class="playing hidden"></div>
@@ -1164,48 +1034,20 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
           <button class="ghost" onclick="PLAYER.stop()">■ Stop audio</button>
           <span class="hint" id="vbaked"></span>
         </div>
-        <p class="hint" style="margin-top:8px">Saving makes this the voice every
-          lecture inherits. Your original recording is kept, so you can come
-          back and save a different setting later — but audio already rendered
-          keeps the voice it was made with.</p>
+        <p class="hint" style="margin-top:8px">New lectures use the saved voice. Your original is kept; audio already made keeps its voice.</p>
       </div>
     </div>
 
     <div class="panel">
       <h3>Gemini cloned voice <span class="pill" id="gem-pill">not set up</span></h3>
-      <p class="hint"><b id="gem-role">This is the voice a new lecture uses.</b> It is
-        hosted: your clone lives in a Google project, and everything it says —
-        along with the clip it was cloned from — leaves this computer. It
-        needs no GPU; a lecture records in about a third of its length
-        (100 minutes in 30–40) and costs about a dollar an hour.</p>
-      <p class="hint">The other cloned voice, the free local clone
-        <b>realme-rev-qwen3-tts</b>, keeps everything on this computer at no cost,
-        at about real time or better on a 6-core PC. Pick it under <i>Voice for
-        lectures</i> above; if it is not installed,
-        <code>00_Windows\3_Get_Voice_Engine.bat</code> builds it.</p>
-      <p class="hint"><b>Before anything is uploaded.</b> On Google's free
-        tier, their API terms say human reviewers may read API input and
-        output, that the content is used to improve Google products, and that
-        you should not submit personal information — and your voice is
-        personal information. On the paid tier they state the opposite: not
-        used for improvement, logged only briefly for abuse detection. No API
-        reports which tier a key is on, so this is the one question only you
-        can answer.</p>
+      <p class="hint"><b id="gem-role">This is the voice a new lecture uses.</b> Hosted in your Google project, so its speech and reference clip leave this computer. Records in about a third of real time, about a dollar an hour.</p>
+      <p class="hint">The free local clone, <b>realme-rev-qwen3-tts</b>, stays on this computer at no cost. Choose it under <i>Voice for lectures</i>; <code>00_Windows_Get_Voice_Engine.bat</code> installs it.</p>
+      <p class="hint"><b>Before uploading:</b> on Google's free tier reviewers may read what you send and it may be used to improve their products, and your voice is personal information. Use a paid-tier key; only you can confirm which tier it is.</p>
       <label class="check"><input type="checkbox" id="gem-paid"> This API key
         bills to a <b>paid</b> Google project, and I have read what that
         changes</label>
-      <p class="hint">Google requires this exact sentence, in your own voice.
-        A paraphrase is rejected. It is a different recording from the consent
-        clip above, which is in RealMe's wording and stays for your
-        institution.</p>
-      <p class="hint"><b>Record it on the same microphone, in the same room,
-        as your voice reference</b> — ideally in the same sitting. Google
-        compares the two recordings and refuses the pair if its speaker check
-        says they are different people. A good desk mic for one and a phone
-        for the other fails that check even though both are plainly you: it is
-        comparing the spectral envelope, and a different capsule at a
-        different distance changes it more than two speakers' voices do. Aim
-        for 10–30 seconds; read the sentence slowly, or twice.</p>
+      <p class="hint">Google requires this exact sentence in your own voice; a paraphrase is rejected.</p>
+      <p class="hint"><b>Use the same microphone and room as your voice reference</b>, ideally in one sitting: Google rejects a pair its speaker check thinks differ. 10–30 seconds, read slowly.</p>
       <pre class="log" id="gem-consent-text" style="max-height:none"></pre>
       <label>Google consent recording<input type="file" id="gemaud" accept="audio/*"></label>
       <div class="actions">
@@ -1218,10 +1060,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
     <p class="hint warn" id="gem-rate-note" style="display:none"></p>
       <p class="hint" id="gem-check"></p>
       <div id="gem-existing" class="hidden">
-        <p class="hint">Voices that already exist in your Google project. A
-          voice is created the moment Google accepts the two clips, so one can
-          be sitting there even if RealMe did not record it — adopting costs
-          nothing and uploads nothing.</p>
+        <p class="hint">Voices already in your Google project. Adopting one costs nothing and uploads nothing.</p>
         <div class="row">
           <label>Use an existing voice<select id="gem-pick"></select></label>
         </div>
@@ -1231,16 +1070,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
           <span class="hint" id="gem-use-status"></span>
         </div>
       </div>
-      <p class="hint">A stored voice lives in your Google project for a year
-        from its last use. It is not yours the way the Qwen3 weights on this
-        disk are yours.</p>
-      <p class="hint"><b>Speaking pace.</b> A cloned voice speaks at the pace
-        of the clip it was cloned from — a reference read carefully for the
-        microphone makes a clone that lectures carefully, every time. This
-        renders one short sample, measures its words per minute of speech
-        against your enrolment recording's, and stores the correction. About a
-        cent. Give a target rate if the enrolment itself is slower than you
-        actually teach.</p>
+      <p class="hint">A stored voice stays in your Google project for a year from its last use.</p>
+      <p class="hint"><b>Speaking pace.</b> A clone speaks at its reference clip's pace. This renders a short sample (about a cent), compares it with your enrolment and stores a correction. Give a target rate if you teach faster than you enrolled.</p>
       <div class="row">
         <label>Match pace to (words/min, optional)<input type="number"
                id="gem-wpm" min="80" max="260" step="1"
@@ -1254,15 +1085,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
         <label>Characters sent per call<input type="number" id="gem-chars"
                min="0" max="8000" step="20" placeholder="738 (measured default)"></label>
       </div>
-      <p class="hint">Leave it empty to use <b>738</b>, which is measured:
-        a ladder of calls from 113 to 1345 characters found nothing ever
-        dropped, but everything above about 800 said at 8–9% faster — audible
-        as muddiness, not as missing words. 738 is the last size that is not
-        hurried. Measure your own with <code>_Probe_Gemini_TTS.bat</code>,
-        which synthesizes each sentence alone, then the same sentences
-        together, and compares speaking time and syllable count. Enter 0 to
-        fall back to the pipeline's 260, which is smaller than this engine
-        needs but never hurried.</p>
+      <p class="hint">Empty uses <b>738</b>, the largest measured size that is not hurried; 0 uses 260. <code>_Probe_Gemini_TTS.bat</code> measures your own.</p>
       <div class="actions">
         <button class="ghost" onclick="gemChunk()">Save chunk size</button>
         <span class="hint" id="gem-chunk-status"></span>
@@ -1271,15 +1094,8 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 
     <div class="panel">
       <h3>Consent recording <span class="pill">for your institution</span></h3>
-      <p class="hint">Separate from the Google one above, and in RealMe's own
-        wording rather than a vendor's. Cloning services want a short, clean reference plus a recording of you
-        consenting in your own voice. Record both in the same quiet room, same distance from
-        the mic. The consent clip is worth keeping regardless of vendor — it is the artifact
-        that answers an institutional question later.</p>
-      <p class="hint">Read this aloud in the same room, at the same distance,
-        and keep the file. Google's Chirp 3 requires its own exact wording and
-        will reject anything else; this version is for your own records and for
-        anyone at your institution who asks later.</p>
+      <p class="hint">RealMe's own consent recording, kept for your institution, separate from Google's. Record it in the same room as your reference.</p>
+      <p class="hint">Read this aloud and keep the file. Google's Chirp 3 needs its own wording; this one is for your records.</p>
       <pre class="log" id="consent-text" style="max-height:none"></pre>
       <label>Consent recording<input type="file" id="conaud" accept="audio/*"></label>
       <p class="hint" id="consent-status"></p>
@@ -1312,6 +1128,7 @@ Consider a cohort where 15.3 percent received the intervention…</pre>
 <script>
 const $ = id => document.getElementById(id);
 let PROJECT = null, POLL = null, PROFILE = null, PENDING = false;
+let SAVED_SCRIPT = null;
 
 /* ------------------------------------------------------------------- tools */
 let SPLIT = null, JOIN = [];
@@ -1352,9 +1169,8 @@ function insertsShow(r){
     : '<p class="hint">No videos inserted in this lecture yet.</p>';
   $('btn-inapply').disabled = !(items.length || r.last_render) || !r.last_render;
   $('in-applynote').textContent = r.last_render
-    ? `Re-joins ${r.last_render} with these in place — nothing is recorded or drawn. `
-      + 'The next render includes them anyway.'
-    : 'Render this lecture once; after that inserts can be applied without rendering.';
+    ? `Re-joins ${r.last_render} with these in place, without recording.`
+    : 'Render this lecture once first.';
 }
 async function loadInserts(){
   const pid = $('in-proj').value;
@@ -1751,11 +1567,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
  * Menus and notes name voices the way a lecturer would, not by engine id.
  * Option VALUES stay the engine ids -- only the words shown change. */
 const ENGINE_NAMES = {'gemini-tts': 'Gemini', 'realme-rev-qwen3-tts': 'free local clone',
-  'qwen3cpp': 'previous local engine',
-  'qwen3cpp-cli': 'local clone, command-line build',
-  'qwen3': 'local clone, Python build'};
-/* Developer variants of the local clone: listed only when they work here. */
-const DEV_ENGINES = ['qwen3cpp-cli', 'qwen3'];
+  'qwen3cpp': 'previous local engine'};
 let DRAFT_LABELS = {};
 function voiceLabel(spec){
   const s = String(spec || '');
@@ -1770,6 +1582,7 @@ function voiceLabel(spec){
 function cap(s){ return s ? s[0].toUpperCase() + s.slice(1) : s; }
 /* Why an engine cannot be picked, in a few words with the next step. */
 function whyUnavailable(k, v){
+  if(v.ok && v.clone && !v.cloning_you) return 'enroll your voice in Twin Setup → Your voice';
   const d = String((v && v.detail) || '');
   if(k === 'realme-rev-qwen3-tts') return /models_q8|model files/.test(d)
     ? 'not installed (3_Get_Voice_Engine.bat)' : 'not built here yet (_Rebuild_Voice_Engine.bat)';
@@ -1782,12 +1595,16 @@ function whyUnavailable(k, v){
   if(k.startsWith('qwen3')) return 'not installed (3_Get_Voice_Engine.bat)';
   return 'not available here';
 }
-function engineOption(k, v, selected){
-  if(DEV_ENGINES.includes(k) && !v.ok && k !== selected) return '';
+function canSpeak(k, voices = VOICES){
+  const v = voices[String(k || '').split(':')[0]];
+  return !!(v && v.ok && (!v.clone || v.cloning_you));
+}
+function engineOption(k, v, setup = false){
+  const ready = setup ? v.ok : canSpeak(k, {[k]:v});
   const label = k === 'piper' ? 'Draft voice — no cloning'
     : cap(voiceLabel(k));
-  return `<option value="${esc(k)}"${v.ok ? '' : ' disabled'}>${esc(label)}`
-    + `${v.ok ? '' : ' — ' + esc(whyUnavailable(k, v))}</option>`;
+  return `<option value="${esc(k)}"${ready ? '' : ' disabled'}>${esc(label)}`
+    + `${ready ? '' : ' — ' + esc(whyUnavailable(k, v))}</option>`;
 }
 /* An error as a lecturer should read it: no Python class names, no command
  * lines where a button or a launcher does the job, and an unexpected
@@ -1885,9 +1702,9 @@ async function boot(){
   paintWarm(d.engine_warm || {state: 'idle'});
 
   // Named as a lecturer would name them; the values stay the engine ids.
-  const opts = Object.entries(d.voices).map(([k,v])=>
-    engineOption(k, v, lectureVoice)).join('');
-  for(const id of ['dtts','ptts']) $(id).innerHTML = opts;
+  VOICES = d.voices || {};
+  $('ptts').innerHTML = Object.entries(VOICES).map(([k,v])=>engineOption(k,v,true)).join('');
+  $('dtts').innerHTML = Object.entries(VOICES).map(([k,v])=>engineOption(k,v)).join('');
   // What to do first, said on the card that needs it.
   WRITER_STATUS = d.writers || {};
   paintKeynote();
@@ -1905,7 +1722,7 @@ async function boot(){
       return DRAFT.map(dv =>
         `<option value="piper:${dv.name}"${v.ok&&dv.installed?'':' disabled'}>`
         + `Draft voice — ${dv.label}${dv.installed?'':' — not installed'}</option>`);
-    return [engineOption(k, v, '')];
+    return [engineOption(k, v)];
   }).join('');
   $('dguest').innerHTML = guestOpts;
   // The lecture's own voice switch: the cloning engines first, then each
@@ -1913,7 +1730,7 @@ async function boot(){
   // from the command line.
   const clones = Object.entries(d.voices)
     .filter(([k, v]) => v.clone && !v.placeholder)
-    .map(([k, v]) => engineOption(k, v, lectureVoice));
+    .map(([k, v]) => engineOption(k, v));
   const drafts = DRAFT.map(dv =>
     `<option value="piper:${dv.name}"${dv.installed ? '' : ' disabled'}>`
     + `Draft voice — ${dv.label}`
@@ -1925,11 +1742,11 @@ async function boot(){
   // First, and chosen by default: "your voice", sent blank, which the server
   // reads as the profile's voice (Gemini unless changed in Twin Setup),
   // rather than whichever engine sorts first in the list.
-  $('ntts').innerHTML = (lectureVoice.startsWith('piper')
+  $('ntts').innerHTML = (canSpeak(lectureVoice) ? (lectureVoice.startsWith('piper')
       ? `<option value="">Lecture voice from Twin Setup (profile default — ${
           esc(voiceLabel(lectureVoice))})</option>`
       : `<option value="">Your voice (profile default — ${
-          esc(lectureVoice ? (ENGINE_NAMES[lectureVoice] || lectureVoice) : 'not set')})</option>`)
+          esc(lectureVoice ? (ENGINE_NAMES[lectureVoice] || lectureVoice) : 'not set')})</option>`) : '')
     + guestOpts;
   loadDraftVoices();
   loadLocalClone();
@@ -1949,10 +1766,10 @@ async function boot(){
       missBin.length ? `missing (${esc(missBin.join(', '))}) — run 1_Install.bat again` : 'ready')
     + row(d.writers.gemini.ok, 'Gemini key', d.writers.gemini.ok ? 'found'
       : 'not set — run 2_Set_Key.bat, then start the Studio again')
-    + row(lectureVoice.startsWith('piper') ? draftOk : !!lv.ok, 'Voice for lectures',
+    + row(lectureVoice.startsWith('piper') ? draftOk : canSpeak(lectureVoice), 'Voice for lectures',
       lectureVoice.startsWith('piper')
         ? 'the draft voices (no cloning) — change it under Voice for lectures above'
-        : esc(cap(voiceLabel(lectureVoice))) + (lv.ok ? ' — ready'
+        : esc(cap(voiceLabel(lectureVoice))) + (canSpeak(lectureVoice) ? ' — ready'
           : ' — ' + esc(whyUnavailable(lectureVoice, lv))))
     + row(draftOk, 'Draft voices', draftOk ? 'installed (Amy, Ryan, Cori)'
       : 'not found — run 1_Install.bat again')
@@ -1978,24 +1795,29 @@ async function boot(){
   $('pname').value=PROFILE.display_name; $('pctx').value=PROFILE.course_context;
   $('pstyle').value=PROFILE.style_notes; $('pdisc').value=PROFILE.disclosure;
   if($('vtext') && !$('vtext').value) $('vtext').value = PROFILE.voice_reference_text || '';
-  $('ptts').value=PROFILE.adapters.tts; $('dtts').value=PROFILE.adapters.tts;
+  $('ptts').value=lectureVoice;
+  $('dtts').value=canSpeak(lectureVoice) ? lectureVoice :
+    ([...$('dtts').options].find(o=>o.value==='piper' && !o.disabled)
+      || [...$('dtts').options].find(o=>!o.disabled))?.value || '';
   $('rvoice').value=PROFILE.adapters.tts;
   // A voice that cannot speak yet (no Gemini voice created) must not be the
   // one Render uses: the press would only fail. Start on a draft voice and
   // say why, in the bar beside Render.
-  RVOICE_WAITING = ''; VOICES = d.voices || {};
+  RVOICE_WAITING = '';
   const picked = $('rvoice').selectedOptions[0];
   if(!$('rvoice').value || (picked && picked.disabled)){
     if(picked && picked.disabled) RVOICE_WAITING = PROFILE.adapters.tts;
-    const first = [...$('rvoice').options].find(o=>!o.disabled);
-    if(first) $('rvoice').value = first.value;
+    const enabled = [...$('rvoice').options].filter(o=>!o.disabled);
+    $('rvoice').value = (enabled.find(o=>o.value.startsWith('piper:')) || enabled[0])?.value || '';
   }
   renderModeChanged();
-  $('ntts').value = '';
+  const narrateOptions = [...$('ntts').options].filter(o=>!o.disabled);
+  $('ntts').value = canSpeak(lectureVoice) ? '' :
+    (narrateOptions.find(o=>o.value.startsWith('piper:')) || narrateOptions[0])?.value || '';
   // An older saved value of plain "piper" matches no option value, so fall
   // back to the first enabled one rather than leaving the select blank.
   $('dguest').value=PROFILE.adapters.guest_tts;
-  if(!$('dguest').value){
+  if(!$('dguest').value || $('dguest').selectedOptions[0]?.disabled){
     const first = [...$('dguest').options].find(o=>!o.disabled);
     if(first) $('dguest').value = first.value;
   }
@@ -2062,7 +1884,7 @@ const STAGES = [
 ];
 function stageOf(log){
   for(let i = log.length - 1; i >= 0; i--){
-    const line = String(log[i]);
+    const line = String(log[i]).replace(/^\d{2}:\d{2}:\d{2}  /, '');
     for(const [re, say] of STAGES){
       const m = line.match(re);
       if(m) return say(m);
@@ -2241,7 +2063,15 @@ function enterEditor(m){
     + `${Math.max(1, Math.round(words / 140))} min of narration`;
   $('projbar').classList.remove('hidden');
 }
-function leaveEditor(){
+async function leaveEditor(button){
+  button.disabled = true;
+  try{
+    if(editorHasEdits()){
+      const saved = await saveScript(false);
+      if(!saved?.saved || editorHasEdits()) return;
+    }
+    SAVED_SCRIPT = null;
+  } finally { button.disabled = false; }
   $('editor').classList.add('hidden');
   $('lec-out').classList.add('hidden');
   $('projbar').classList.add('hidden');
@@ -2470,7 +2300,7 @@ async function draftAdditions(slides){
   // Save first -- the notes above may already have been edited by hand, and
   // reloading the editor afterwards would throw those edits away -- but do NOT
   // accept a pending revision by doing so.
-  await saveScript(false);
+  if(!(await saveScript(false))?.saved) return false;
   const fd = new FormData();
   fd.append('script_writer', $('writer').value);
   fd.append('gemini_model', $('gmodel').value);
@@ -2562,6 +2392,7 @@ async function loadEditor(){
       </div>
     </div>`).join('');
   window.MANIFEST = m;
+  SAVED_SCRIPT = JSON.stringify(collect());
   buildSlideNav(m);
   m.segments.forEach((s,i)=>recount(i));
   tuneInit();
@@ -2618,6 +2449,10 @@ function segPace(i){
   return p > 0 ? p : 1.0;
 }
 async function hear(i){
+  if(!$('rvoice').value){
+    $('pv'+i).textContent = 'Enroll a voice in Twin Setup or install a draft voice.';
+    return;
+  }
   const t = document.querySelector(`textarea[data-i="${i}"]`).value;
   const btn = event.target; btn.disabled = true;
   $('pv'+i).textContent = 'recording the first line…';
@@ -2746,15 +2581,31 @@ function collect(){
   });
   return window.MANIFEST;
 }
+function editorHasEdits(){
+  return SAVED_SCRIPT !== null && JSON.stringify(collect()) !== SAVED_SCRIPT;
+}
+window.addEventListener('beforeunload', e=>{
+  if(!editorHasEdits()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 async function saveScript(commit){
   // commit defaults to true: pressing Save is how a proposed revision is
   // accepted. The Studio's own mid-task saves pass false, so that drafting
   // notes does not quietly decide you approved the new deck.
   const applying = (commit !== false) && PENDING;
-  const r = await (await fetch(`/api/lecture/${encodeURIComponent(PROJECT)}/script`,{method:'PUT',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({manifest: collect(), commit: commit !== false})})).json();
-  if(r.detail){ showError('editor', r.detail); return r; }
+  const manifest = JSON.stringify(collect());
+  let r;
+  try {
+    r = await jsonOf(await fetch(`/api/lecture/${encodeURIComponent(PROJECT)}/script`,{method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:`{"manifest":${manifest},"commit":${commit !== false}}`}));
+  } catch(e) {
+    showError('editor', 'Could not save your edits. Try again before leaving this lecture.');
+    return null;
+  }
+  if(!r.saved){ showError('editor', detailText(r)); return r; }
+  SAVED_SCRIPT = manifest;
   // Reload before reporting: loadEditor rewrites this same line, so saying it
   // first would leave no trace that the revision had been applied.
   if(applying) await loadEditor();
@@ -2776,6 +2627,7 @@ async function discardRevision(){
   // comparison; discarding undoes the comparison, so leaving a slide list
   // behind invites editing notes you only came here to compare.
   PENDING = false;
+  SAVED_SCRIPT = null;
   $('segs').innerHTML = '';
   ['editor','addbar','pendbar','lec-out'].forEach(id=>$(id).classList.add('hidden'));
   $('rv-out').textContent = 'Revision discarded. The project keeps its own '
@@ -2806,37 +2658,22 @@ function engineNote(value, what, lead){
   const v = value || '';
   const head = `<b>${lead || engineLead(v)}</b> `;
   if(v.startsWith('piper'))
-    return head + 'A stock voice reads '
-      + `${what} so you can check the words and the pacing — minutes rather `
-      + 'than an hour, and nothing to pay.';
+    return head + `A free stock voice reads ${what} in minutes, to check words and pacing.`;
   if(v.startsWith('gemini')){
     // Counted, not a balance: the daily allowance depends on the account's
     // tier, which can change, so no denominator is shown.
     const made = GEM.calls_today || 0;
-    let note = head + 'Minutes rather than '
-      + 'hours, at about 1.7 cents a minute of audio. The text is sent to '
-      + 'Google and the audio comes back; the takes are saved in this '
-      + "project's folder and everything else is assembled here.";
+    let note = head + 'About 1.7 cents a minute of audio.';
     note += GEM.calls_exhausted_at
-      ? ` <b class="warn">Google said today's allowance was gone at `
-        + `${esc(GEM.calls_exhausted_at)}</b> — it resets on the date, and `
-        + 'anything already recorded is kept.'
-      : ` There is a daily request limit, depending on your tier, and one `
-        + `chunk is one request (${made} made today). If it runs out partway `
-        + 'it stops and says when the allowance returns: nothing already '
-        + 'recorded is charged again, and running it again continues from '
-        + 'where it stopped.';
+      ? ` <b class="warn">Today's allowance ran out at `
+        + `${esc(GEM.calls_exhausted_at)}</b>; it resets tomorrow, and nothing recorded is lost.`
+      : ` ${made} requests today; if the daily limit is reached it stops and resumes later.`;
     if(GEM.rate_note) note += ` <span class="warn">${esc(GEM.rate_note)}</span>`;
     return note;
   }
   if(!v) return '';
-  // One figure, the same one the Help tab and START_HERE give: about real
-  // time (1.07) on a 6-core machine with the 8-bit model, four per pass and
-  // the faster vocoder.
-  return head + 'Nothing leaves it '
-    + 'and there is nothing to pay, at about real time on a 6-core '
-    + 'computer (longer on a smaller laptop) — so '
-    + 'an hour of lecture is about an hour of compute. It can be left running.';
+  // The figure START_HERE gives: 0.59 of the lecture's length on a 6-core PC.
+  return head + 'Free and private; about 35 minutes an hour of lecture on a 6-core PC.';
 }
 
 function renderModeChanged(){
@@ -2844,14 +2681,10 @@ function renderModeChanged(){
   const draft = v.startsWith('piper');
   let note = engineNote(v, 'the script');
   if(draft)
-    note += ' It is saved separately as <code>&lt;project&gt;_draft.mp4</code>, '
-      + 'so it cannot overwrite a finished recording. Re-render with your own '
-      + 'voice when the script is settled.';
-  else
-    note += ' Worth doing once the words are right — try a draft first if they '
-      + 'are not.';
-  $('rvoice-note').innerHTML = note;
+    note += ' Saved as <code>&lt;project&gt;_draft.mp4</code>, beside the real one.';
+  $('rvoice-note').innerHTML = v ? note : 'Enroll a voice in Twin Setup or install a draft voice.';
   $('btn-render').textContent = draft ? 'Render draft' : 'Render video';
+  $('btn-render').disabled = !v || document.body.classList.contains('job-running');
   if(LAST_COST) showCost();
   tuneVoiceShow();
 }
@@ -2923,6 +2756,10 @@ function setSlideTiming(field, el){
     + 'the gaps only, so nothing is recorded again.';
 }
 async function hearTuned(){
+  if(!$('rvoice').value){
+    $('tune-note').textContent = 'Enroll a voice in Twin Setup or install a draft voice.';
+    return;
+  }
   const t = document.querySelector('textarea[data-i="0"]');
   if(!t || !t.value.trim()) return;
   const btn = $('btn-tune-hear'); btn.disabled = true;
@@ -2946,11 +2783,14 @@ async function hearTuned(){
  * podcast that sounds quick is not a mystery. Empty when none is saved. */
 function speedNote(v){
   const pc = (typeof VOICE_SPEEDS === 'object' && VOICE_SPEEDS[v]) || 0;
-  return pc ? ` Saved speed for this voice: <b>${pc>0?'+':''}${pc}%</b> `
-             + '(Lecture tab, Voice, timing and recording options).' : '';
+  return pc ? ` Saved speed: <b>${pc>0?'+':''}${pc}%</b>.` : '';
 }
 
 function narrateVoiceChanged(){
+  if(!$('ntts').selectedOptions[0] || $('ntts').selectedOptions[0].disabled){
+    $('ntts-note').textContent = 'Enroll a voice in Twin Setup or install a draft voice.';
+    return;
+  }
   // Blank is "the profile's voice"; the notes describe that voice.
   const v = $('ntts').value
     || (PROFILE && PROFILE.adapters && PROFILE.adapters.tts) || '';
@@ -2971,12 +2811,10 @@ function dialogueVoiceChanged(){
   // a draft voice for the other side is the ordinary case and needs no
   // explaining twice.
   if(guest.startsWith('gemini'))
-    bits.push('<b>Interlocutor:</b> also spoken at Google, so both halves of '
-              + 'the conversation are billed.');
+    bits.push('<b>Interlocutor:</b> also billed by Google.');
   const turns = parseInt($('dturns').value, 10);
   if((mine.startsWith('gemini') || guest.startsWith('gemini')) && turns > 0)
-    bits.push(`Each turn is at least one request, so ${turns} turns is upwards `
-              + `of ${turns} of them against the daily limit.`);
+    bits.push(`${turns} turns use at least ${turns} of the daily requests.`);
   const sp = [mine, guest].filter(v => speedNote(v)).map(v =>
     `${esc(v.replace('piper:',''))} ${VOICE_SPEEDS[v]>0?'+':''}${VOICE_SPEEDS[v]}%`);
   if(sp.length) bits.push('Saved voice speeds: ' + sp.join(', ') + '.');
@@ -2984,8 +2822,8 @@ function dialogueVoiceChanged(){
 }
 
 async function renderLecture(){
-  await saveScript();
   const voice = $('rvoice').value;
+  if(!voice || !(await saveScript())?.saved) return;
   $('btn-render').disabled = true;
   const r = await jsonOf(await fetch(`/api/lecture/${encodeURIComponent(PROJECT)}/render`,{method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -3081,6 +2919,10 @@ function insertMarker(i){
 }
 
 async function makeNarration(){
+  if(!$('ntts').selectedOptions[0] || $('ntts').selectedOptions[0].disabled){
+    showError('narr-out', 'Enroll a voice in Twin Setup or install a draft voice.');
+    return;
+  }
   const hasFile = !!$('nfile').files[0];
   if(!hasFile && !$('ntext').value.trim()){
     alert('Paste some text or choose a file.'); return;
@@ -3122,6 +2964,10 @@ async function makeNarration(){
 }
 
 async function makeDialogue(){
+  if(!$('dtts').value || !$('dguest').value || $('dguest').selectedOptions[0]?.disabled){
+    showError('dlg-out', 'Choose an available voice for each speaker.');
+    return;
+  }
   if(!$('topic').value.trim()){ alert('Give it a topic.'); return; }
   const fd = new FormData();
   fd.append('topic',$('topic').value); fd.append('mode',$('dmode').value);
@@ -3236,7 +3082,7 @@ async function loadLexicon(){
     $('lx-where').textContent =
       `${r.mine} of your own, saved in ${r.path}` +
       (r.exists ? '' : ' (not created yet)') +
-      '. Yours survive an update; the built-in entries are replaced by it.';
+      '. Yours survive updates.';
   }catch(e){ t.innerHTML = '<tr><td>could not load the lexicon</td></tr>'; }
 }
 
@@ -3269,14 +3115,28 @@ async function loadLocalClone(){
   paintLocalClone(r);
 }
 
+/* "A, B and C": setting names for a sentence. */
+function listOf(xs){
+  return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+}
+/* Whether the local voice (realme-rev-qwen3-tts) is the one Twin Setup's
+   engine settings describe, as last painted. */
+let LC_REV = false;
 function paintLocalClone(r){
   const panel = $('lc-panel');
   if(!panel) return;
-  panel.classList.toggle('hidden', !r.installed);
-  if(!r.installed) return;
-  $('lc-quant').value = r.quant;
   // The local voice (realme-rev-qwen3-tts) has its own measured or default size.
   const lv = r.local_voice || {};
+  panel.classList.toggle('hidden', !(r.installed || lv.batch));
+  if(!(r.installed || lv.batch)) return;
+  // Its model (8-bit) and vocoder (RealMe's kernel) are fixed by the engine
+  // (engines/rev.py cpu_settings), so the two menus only concern the previous
+  // engine: hidden while the local voice is the one in use.
+  const rev = !!lv.batch;
+  LC_REV = rev;
+  $('lc-quant').closest('label').classList.toggle('hidden', rev);
+  $('lc-voc').closest('label').classList.toggle('hidden', rev);
+  $('lc-quant').value = r.quant;
   const auto = lv.batch || (r.measured||{})[r.quant] || (r.defaults||{})[r.quant] || 1;
   const how = lv.batch ? (lv.source === 'measured' ? 'measured on this computer' : 'the default for this computer\'s memory')
     : (r.measured||{})[r.quant] ? 'measured on this computer' : 'the default';
@@ -3293,17 +3153,27 @@ function paintLocalClone(r){
   $('lc-voc').value = r.vocoder || 'fast';
   $('lc-voc').disabled = shell.includes('QWEN3_TTS_FAST_SNAKE') || shell.includes('QWEN3_TTS_VOCODER_F32');
   const notes = [];
+  if(rev){
+    notes.push("Model and vocoder are fixed (8-bit, RealMe's fast vocoder).");
+    notes.push('More sentences per pass record faster with the same sound but need more memory. Automatic suits most computers; Measure this computer (about 15 minutes) is optional.');
+    // Only the settings it reads are said to decide anything; the others
+    // set in the shell reach the previous engine alone.
+    const used = r.shell_rev || [], unused = r.shell_ignored || [];
+    if(used.length) notes.push(`${listOf(used)} ${used.length > 1 ? 'are' : 'is'} set outside RealMe and ${used.length > 1 ? 'apply' : 'applies'}.`);
+    if(unused.length) notes.push(`${listOf(unused)} ${unused.length > 1 ? 'are' : 'is'} set outside RealMe but ${unused.length > 1 ? 'affect' : 'affects'} only the previous engine (qwen3cpp).`);
+    $('lc-note').textContent = notes.join(' ');
+    return;
+  }
   notes.push(r.quant === 'q8_0'
-    ? 'The 8-bit model records faster (on a 6-core PC, 1.35 seconds of work per second of speech against 1.51 for the 16-bit one) and was not told apart in listening.'
-      + (r.q8_ready ? '' : ' It is made from the 16-bit model the first time it records (a minute or two).')
-    : 'The 16-bit model is the original; the 8-bit one, the default, records faster (1.35 against 1.51 seconds of work per second of speech on a 6-core PC).');
+    ? 'The 8-bit model is faster and sounds the same.'
+      + (r.q8_ready ? '' : ' It is made the first time it records (a minute or two).')
+    : 'The 16-bit model is the original; the 8-bit default is faster.');
   notes.push(r.batches_built
-    ? 'Several sentences per pass sound exactly the same as one at a time and record faster; a larger pass needs more memory, and less is used where memory is short. The default suits most computers; Measure this computer (below, about 15 minutes) finds the best size for this one.'
-      + (stale ? ' The last measurement was made before the voice engine was rebuilt, so the default is used until it is measured again.' : '')
-    : 'Sentences per pass: this engine records one at a time. Run _Rebuild_Voice_Engine.bat to record several per pass.');
-  if(shell.length) notes.push(`${shell.join(' and ')} ${shell.length > 1 ? 'are' : 'is'} set outside RealMe and decides this until it is unset there.`);
-  notes.push('Each model keeps its own recordings: a lecture recorded in the other model is recorded again the next time it renders, and switching back reuses the earlier takes.');
-  notes.push('The faster vocoder turns the codes into sound well over one and a half times as fast as the original, at a difference of about 60 dB below the speech that was not heard in listening; a change of vocoder takes effect when the Studio is started again, and recordings already made are kept.');
+    ? 'More sentences per pass record faster with the same sound but need more memory. Measure this computer (about 15 minutes) is optional.'
+      + (stale ? ' The last measurement predates a rebuild, so the default is used.' : '')
+    : 'This engine records one sentence at a time; _Rebuild_Voice_Engine.bat adds passes.');
+  if(shell.length) notes.push(`${shell.join(' and ')} ${shell.length > 1 ? 'are' : 'is'} set outside RealMe and decides this.`);
+  notes.push('Each model keeps its own recordings. A vocoder change applies after the Studio restarts.');
   $('lc-note').textContent = notes.join(' ');
 }
 
@@ -3326,17 +3196,24 @@ async function saveLocalClone(which){
    this computer, at once. Measuring is the separate, optional button. */
 async function autoLocalClone(){
   if(!confirm('Set the voice engine back to RealMe\'s defaults for this computer?\n\n'
-              + 'Model, sentences per pass, vocoder, threads and the engine\'s switches go '
-              + 'back to RealMe\'s own choices for this computer and the engine as built. '
+              + (LC_REV
+                 ? 'Sentences per pass, threads and the engine\'s switches go back to RealMe\'s '
+                   + 'own choices for this computer (the model and vocoder of the local voice '
+                   + 'are fixed already). '
+                 : 'Model, sentences per pass, vocoder, threads and the engine\'s switches go '
+                   + 'back to RealMe\'s own choices for this computer and the engine as built. ')
               + 'Recordings already made are kept.')) return;
   $('lc-note').textContent = 'saving …';
   const res = await fetch('/api/local-clone/automatic', {method:'POST'});
   const r = await jsonOf(res);
   if(!res.ok){ $('lc-note').textContent = detailText(r); return; }
   paintLocalClone(r);
+  const ki = r.kept_ignored || [];
   $('lc-note').textContent = 'Back to RealMe\'s defaults for this computer'
-    + (r.kept && r.kept.length ? ` (kept, as they are set outside RealMe: ${r.kept.join(', ')})` : '')
-    + '; used from the next preview or render. ' + $('lc-note').textContent;
+    + (r.kept && r.kept.length ? ` (kept, as they are set outside RealMe: ${listOf(r.kept)})` : '')
+    + '; used from the next preview or render.'
+    + (ki.length ? ` ${listOf(ki)}, set outside RealMe, ${ki.length > 1 ? 'stay' : 'stays'} but ${ki.length > 1 ? 'make' : 'makes'} no difference to the local voice.` : '')
+    + ' ' + $('lc-note').textContent;
 }
 
 /* Measure this computer: the sentences-per-pass measurement on this

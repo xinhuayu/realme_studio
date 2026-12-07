@@ -69,6 +69,25 @@ SAMPLE_RATE = 24000
 #: the fallback, and anything derived from it is called an estimate.
 PRICE_PER_MTOK = {"gemini-3.8-flash-tts": 9.0, "gemini-3.8-flash-lite-tts": 6.0}
 TOKENS_PER_SECOND = 32.0
+#: Characters of narration a second of speech carries: about 15 for this
+#: prose (measured on the probe's own calibration clips). Turns the token
+#: price into the per-character one the Studio's estimate divides by.
+CHARS_PER_SECOND = 15.0
+
+
+def price_per_mtok(model: str | None = None) -> float:
+    """Dollars per million audio tokens for `model`; an unknown model is
+    priced as the default one, never as free."""
+    return PRICE_PER_MTOK.get(model or DEFAULT_MODEL,
+                              PRICE_PER_MTOK[DEFAULT_MODEL])
+
+
+def price_per_mchars(model: str | None = None) -> float:
+    """Dollars per million characters of narration, for an estimate before
+    anything is spoken: the token price at TOKENS_PER_SECOND and
+    CHARS_PER_SECOND ($9 a million tokens is about $19.20 a million
+    characters, about $1.04 an hour of speech)."""
+    return price_per_mtok(model) * TOKENS_PER_SECOND / CHARS_PER_SECOND
 
 #: Characters per call, measured rather than chosen -- and the default,
 #: because the pipeline's 260 is tuned for local autoregressive engines that
@@ -620,10 +639,9 @@ def consent_check(reference: Path, consent: Path) -> dict:
         if ca and cb and (max(ca, cb) / min(ca, cb)) > 1.2:
             out["notes"].append(
                 f"The two clips have very different timbre "
-                f"({ca:.0f} Hz against {cb:.0f} Hz of spectral centroid). "
-                f"That is a different microphone or a different distance from "
-                f"it, not a different voice -- but Google's speaker check "
-                f"compares exactly this, and it is what makes it refuse.")
+                f"({ca:.0f} Hz against {cb:.0f} Hz of spectral centroid): "
+                f"likely a different microphone or distance, which Google's "
+                f"speaker check may refuse.")
         pa, pb = a.get("pitch_median_hz"), b.get("pitch_median_hz")
         if pa and pb and (max(pa, pb) / min(pa, pb)) > 1.15:
             out["notes"].append(
@@ -1248,7 +1266,7 @@ class GeminiTTS(BaseTTS):
         published rate against Google's own count -- but it is still not an
         invoice, and nothing that displays it should imply otherwise.
         """
-        rate = PRICE_PER_MTOK.get(self.model, 9.0)
+        rate = price_per_mtok(self.model)
         return self.audio_tokens / 1e6 * rate
 
     #: How much faster than this voice's own median a chunk may be before it

@@ -635,8 +635,9 @@ def section_review_fixes():
           "each narration box is labelled")
 
     print("\nR12. Read aloud defaults to the profile's own voice")
-    check("Your voice (profile default" in ui and "$('ntts').value = '';" in ui,
-          "the voice picker starts on 'your voice', which sends blank")
+    check("Your voice (profile default" in ui and "$('ntts').value = canSpeak(lectureVoice) ? '' :" in ui
+          and "narrateOptions.find(o=>o.value.startsWith('piper:'))" in ui,
+          "the voice picker uses the ready profile voice or falls back to a draft")
     seen = []
     stub = FreeStub()
     S.build_tts = lambda name, **kw: (seen.append(name), stub)[1]
@@ -783,6 +784,15 @@ def section_voice_choice():
         "lectures: draft voice" in ui)
     chk("and says how to get the local clone", "3_Get_Voice_Engine.bat" in ui
         and "Ask Xinhua Yu" not in ui)
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    server, client = _client()
+    engine = SimpleNamespace(reference_wav=WORK / "missing-reference.wav")
+    with patch.object(server, "make_tts", return_value=engine):
+        response = client.post("/api/preview",
+                               json={"text": "Local test.", "tts": "realme-rev-qwen3-tts"})
+        chk("Studio refuses an unenrolled local clone before synthesis",
+            response.status_code == 400 and "Enroll your voice" in response.text)
 
 
 class BrokenStub(FreeStub):

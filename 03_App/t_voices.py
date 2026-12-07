@@ -151,16 +151,6 @@ def main() -> int:
             os.environ["REALME_TOOLS"] = had
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("\nthe vendored converter's noise is silenced, narrowly")
-    vc = code_only("realme/adapters/vc.py")
-    check("the deprecation warning is filtered by category and message",
-          "FutureWarning" in vc and "weight_norm" in vc)
-    check("and only around the load, not globally",
-          "catch_warnings" in vc and "simplefilter" not in vc,
-          "a global filter would hide warnings this project does want")
-    check("the print from inside the vendored model is captured",
-          "redirect_stdout" in vc)
-
     print("\nthe page's javascript still parses")
     i = ui.index("<script>") + 8
     j = ui.rindex("</script>")
@@ -184,11 +174,15 @@ def main() -> int:
     # converts it first, as `core.media.ensure_reference_wav` does for the
     # engines.
     import subprocess, tempfile
+    from realme.core.media import require
     from realme.verify.acoustic import read_wav
+    # RealMe's own ffmpeg (toolsfmpeg), as the app finds it: a bare
+    # "ffmpeg" is not on the PATH the launchers set up.
+    ffmpeg = require("ffmpeg")
     from realme.enrollment.voice import clone_features, compare_takes, LOSSY
     takes_dir = Path(tempfile.mkdtemp(prefix="t_takes_"))
     src = takes_dir / "tone.wav"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-t", "12",
+    subprocess.run([ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-t", "12",
                     "-i", "sine=frequency=180:sample_rate=24000", "-ac", "1",
                     "-c:a", "pcm_s16le", str(src)], check=True)
     made = {"wav": src}
@@ -196,7 +190,7 @@ def main() -> int:
                        ("mp3", ["-c:a", "libmp3lame"]),
                        ("flac", ["-c:a", "flac"])):
         dst = takes_dir / f"take.{name}"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src)] + args
+        subprocess.run([ffmpeg, "-v", "error", "-y", "-i", str(src)] + args
                        + [str(dst)], check=True)
         made[name] = dst
     for name, path in made.items():

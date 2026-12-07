@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE))
 #: also what the renderer bills against, so the probe and a render log quote
 #: the same price.
 from realme.adapters.tts_gemini import (  # noqa: E402
-    PRICE_PER_MTOK, TOKENS_PER_SECOND)
+    PRICE_PER_MTOK, TOKENS_PER_SECOND, price_per_mtok)
 
 #: Twelve sentences of the kind of prose this tool actually narrates: defined
 #: terms, numbers with decimal points, an abbreviation, a parenthesis, a
@@ -115,7 +115,7 @@ def narration_from_projects() -> tuple[str, str]:
 
 
 def money(model: str, seconds: float, metered: int | None) -> tuple[float, str]:
-    rate = PRICE_PER_MTOK.get(model, 9.0)
+    rate = price_per_mtok(model)
     if metered:
         return metered / 1e6 * rate, "metered"
     return seconds * TOKENS_PER_SECOND / 1e6 * rate, "estimated"

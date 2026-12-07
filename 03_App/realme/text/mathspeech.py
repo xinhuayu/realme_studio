@@ -230,7 +230,6 @@ class MathSpeech:
                                                   ensure_ascii=False), encoding="utf-8")
 
 
-MATH_SPAN = re.compile(r"\$([^$]+)\$|\\\(([^)]+)\\\)")
 #: `\( ... \)` only. Dollar spans are found by `dollar_math_spans`, because
 #: a dollar sign is far more often money than mathematics in a lecture.
 PAREN_SPAN = re.compile(r"\\\(([^)]+)\\\)")

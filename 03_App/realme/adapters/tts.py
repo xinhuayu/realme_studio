@@ -9,31 +9,6 @@ from realme.adapters.base import BaseTTS, AdapterUnavailable
 from realme.core.media import run, require, probe
 
 
-class EspeakTTS(BaseTTS):
-    phoneme_syntax = "espeak"
-    """
-    Local, offline, zero-dependency speech. Intelligible but obviously robotic.
-    Purpose: prove the pipeline end-to-end on any machine with no API key and
-    no GPU. It is a PLACEHOLDER voice and is stamped as such.
-    """
-    name = "espeak-ng (placeholder voice)"
-    is_voice_clone = False
-    is_placeholder = True
-
-    def preflight(self) -> None:
-        if not shutil.which("espeak-ng"):
-            raise AdapterUnavailable("espeak-ng not installed (`apt-get install espeak-ng`).")
-
-    def synthesize(self, text, out_wav, voice=None, pace=1.0):
-        out_wav = Path(out_wav); out_wav.parent.mkdir(parents=True, exist_ok=True)
-        wpm = int(155 * pace)
-        run([require("espeak-ng"), "-v", voice or "en-us+m3", "-s", str(wpm),
-             "-p", "42", "-g", "6", "-w", str(out_wav), text],
-            f"espeak-ng synth ({len(text)} chars)")
-        probe(out_wav)  # assert we produced something decodable
-        return out_wav
-
-
 class GoogleChirp3CloneTTS(BaseTTS):
     phoneme_syntax = None   # uses uploaded custom_pronunciations, not inline
     """
@@ -579,37 +554,6 @@ class _LazyQwen3Cpp:
         return Qwen3CppTTS(*a, **kw)
 
 
-class _LazyVC:
-    """
-    Base engine plus converter, deferred.
-
-    Importing this eagerly would drag PyTorch into every `realme --help`, and
-    the registry has to stay listable on a machine where nothing is installed.
-    """
-    is_voice_clone = True
-    is_placeholder = False
-    phoneme_syntax = None          # piper's front end; see PiperTTS
-
-    base = "piper"
-    backend = "knnvc"
-
-    def __new__(cls, *a, **kw):
-        from realme.adapters.vc import VoiceConversionTTS
-        kw.setdefault("base", cls.base)
-        kw.setdefault("backend", cls.backend)
-        return VoiceConversionTTS(*a, **kw)
-
-
-class _LazyPiperKnnVC(_LazyVC):
-    """piper says the words, kNN-VC repaints them. The measured fast path."""
-    base, backend = "piper", "knnvc"
-
-
-class _LazyPiperOpenVoice(_LazyVC):
-    """Same shape, OpenVoice's tone-colour converter. Not measured here."""
-    base, backend = "piper", "openvoice"
-
-
 class _LazyGemini:
     """
     Gemini TTS with a replicated voice, deferred like the rest.
@@ -644,7 +588,7 @@ class _LazyGemini:
 #: the same source built the older way) stays in REGISTRY for the command line
 #: and as the maker of the model files, but is not offered: realme-rev-qwen3-tts
 #: is the local voice.
-DEVELOPED = ("gemini-tts", "realme-rev-qwen3-tts", "qwen3cpp-cli", "qwen3", "piper")
+DEVELOPED = ("gemini-tts", "realme-rev-qwen3-tts", "piper")
 
 #: Engines RealMe can drive but does not set up, with what each one needs.
 #:
@@ -653,6 +597,10 @@ DEVELOPED = ("gemini-tts", "realme-rev-qwen3-tts", "qwen3cpp-cli", "qwen3", "pip
 #: half-installed torch stack or report a missing key for engines this project
 #: does not set up.
 NOT_DEVELOPED = {
+    "qwen3cpp-cli": "the previous local engine as a command-line program, one "
+                    "process per sentence; kept for `realme bench` only",
+    "qwen3": "the original Python build of the local clone (needs torch and "
+             "tools\qwen3, no longer installed); kept for `realme bench` only",
     "qwen3cpp": "the previous local engine, retired from the voice list "
                 "(realme-rev-qwen3-tts replaced it); still built by "
                 "_Rebuild_Voice_Engine.bat legacy, which also makes the model files",
@@ -665,18 +613,18 @@ NOT_DEVELOPED = {
 
 #: Engines that are not offered, checked or installed, with the reason.
 #:
-#: `piper+knnvc` and `piper+openvoice` convert a piper draft into the
-#: instructor's timbre; they measure 65-80% resemblance, are slower than the
-#: C++ engine, which clones directly, and each loads a torch stack at
-#: startup. `espeak` is a robotic placeholder. The classes and the vendored
-#: converter source remain in the tree, unreferenced.
+#: `piper+knnvc` and `piper+openvoice` converted a piper draft into the
+#: instructor's timbre; they measured 65-80% resemblance, were slower than the
+#: C++ engine, which clones directly, and each loaded a torch stack at
+#: startup. `espeak` was a robotic placeholder. Their code was removed in
+#: December 2026; profiles that name them are moved on (profile.py).
 #:
 #: espeak-ng the BINARY is a different thing and stays: the lexicon asks it
 #: for phoneme mnemonics to decide whether a term reads as a word or as
 #: letters (see realme/text/lexicon.py).
 RETIRED = {
-    "piper+knnvc": "voice conversion; the local clone (qwen3cpp) replaces it",
-    "piper+openvoice": "voice conversion; the local clone (qwen3cpp) replaces it",
+    "piper+knnvc": "voice conversion; the local clone (realme-rev-qwen3-tts) replaces it",
+    "piper+openvoice": "voice conversion; the local clone (realme-rev-qwen3-tts) replaces it",
     "espeak": "a robotic placeholder voice; use a draft voice instead",
 }
 

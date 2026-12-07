@@ -199,7 +199,7 @@ def run_checks(model: str = "") -> list[Check]:
                      required=False,
                      note="the draft voice the Studio offers"))
     out.append(Check("espeak-ng", bool(shutil.which("espeak-ng")),
-                     "fallback draft voice + phoneme helper",
+                     "phoneme helper for the lexicon",
                      _pkg_cmd("espeak-ng", "espeak-ng", "espeak-ng"),
                      required=False,
                      note="optional: without it the lexicon uses respellings, "
@@ -223,13 +223,14 @@ def run_checks(model: str = "") -> list[Check]:
         pass
     local = False
     try:
-        from realme.engines.cpp import status as _cpp_status
-        _st = _cpp_status()
-        local = bool(_st.get("built") and _st.get("weights_ready"))
+        # The local voice is realme-rev-qwen3-tts; the previous engine's build
+        # (engines.cpp.status) no longer speaks for anyone.
+        from realme.enrollment.choice import local_clone_installed
+        local = local_clone_installed()
     except Exception:
         pass
     said = ("Gemini replicated voice enrolled" if gvoice else
-            "local Qwen3 engine installed" if local else
+            "free local clone (realme-rev-qwen3-tts) installed" if local else
             "none yet -- drafts use the Piper voices")
     out.append(Check("your cloned voice", bool(gvoice or local), said,
                      "Studio: Twin Setup -> Your voice -> Gemini cloned voice\n"
